@@ -14,10 +14,12 @@ npm run tauri dev
 To build the native app:
 
 ```sh
-npm run tauri build
+npm run build:app
 ```
 
-The macOS app is produced at `src-tauri/target/release/bundle/macos/Revision Notes.app`. The current bundle configuration targets macOS `.app`; Windows and Linux packaging needs platform-specific bundle targets and testing.
+The macOS app is produced at `dist/Revision Notes.app`. Frontend assets use `dist/web/`, so rebuilding them preserves packaged apps. The build wrapper moves the completed `.app` into `dist/` and removes this project’s old release/debug bundles.
+
+`npm run build:candidate` rebuilds `dist/candidate app.app` from the Git tag `candidate-2026-10-13-2252`, recovered from the turn completed on October 13, 2026 at 22:52:47 (Asia/Singapore). This historical app keeps that version’s layout and behavior; only its packaging name changes. `dist/candidate-source.json` records the source commit. The current bundle configuration targets macOS `.app`; Windows and Linux packaging needs platform-specific bundle targets and testing.
 
 For a browser-only development preview, run `npm run dev` and visit `http://localhost:1420`. This preview uses a separate IndexedDB store; it does not read or modify the native app's SQLite database.
 
@@ -89,7 +91,7 @@ This is an approximation of Apple's tools, not a PencilKit integration. Brush te
 
 Right-click a note in the list and choose **Delete note** to move that specific note to Recently Deleted. Right-click a deleted note to restore it. Shift+F10 opens the same menu from the keyboard. Deletion remains recoverable and keeps formatting, drawings, attachments and revision dates.
 
-Four buttons in one row above Revision reminders switch **EN / 中** (showing only the target language), open **Recently Deleted**, choose a **paper theme** (palette icon), and toggle **moon/sun** dark mode. The single top toolbar places the word count and app zoom between New note and Text style. macOS uses native traffic lights on the same row, with blank header space available for window dragging; the sidebar keeps one count badge instead of a duplicate subtitle. The paper-theme chooser offers Default (the original appearance), White paper, Warm paper, Green, Blue, Gray (charcoal paper), and Lavender. Preferences are saved on this device, independently of note content. Every paper uses the same dark palette when dark mode is enabled; turning it off returns to the selected paper. Neutral dark ink becomes light in dark-paper previews for readability, while saved ink colors, attached images, and PNG exports remain unchanged.
+Four buttons in one row above Revision reminders switch **EN / 中** (showing only the target language), open **Recently Deleted**, choose a **paper theme** (palette icon), and toggle **moon/sun** dark mode. The single top toolbar places the word count and app zoom between New note and Text style. macOS uses native traffic lights in a compact 30-pixel row above the app operations; that full-width strip is available for window dragging; the sidebar keeps one count badge instead of a duplicate subtitle. The paper-theme chooser offers Default (the original appearance), White paper, Warm paper, Green, Blue, Gray (charcoal paper), and Lavender. Preferences are saved on this device, independently of note content. Every paper uses the same dark palette when dark mode is enabled; turning it off returns to the selected paper. Neutral dark ink becomes light in dark-paper previews for readability, while saved ink colors, attached images, and PNG exports remain unchanged.
 
 Drag the divider between the notes list and note body to resize the sidebar between 240 and 440 logical pixels. Smaller windows constrain the maximum further to leave at least 470 pixels for the workspace. The preferred width is remembered and restored after expanding the window. Double-click the divider to return to the automatic width. A focused divider also supports left/right arrows (10 pixels, or 30 with Shift), Home and End.
 

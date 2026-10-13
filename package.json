@@ -7,10 +7,12 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "tauri": "tauri",
+    "tauri": "node scripts/tauri.mjs",
     "test": "playwright test",
     "check:i18n": "node scripts/check-i18n.mjs",
-    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml"
+    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
+    "build:app": "node scripts/tauri.mjs build",
+    "build:candidate": "node scripts/build-candidate.mjs"
   },
   "keywords": [],
   "author": "",

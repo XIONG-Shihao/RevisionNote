@@ -7,7 +7,7 @@
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
     "beforeBuildCommand": "npm run build",
-    "frontendDist": "../dist"
+    "frontendDist": "../dist/web"
   },
   "app": {
     "windows": [
@@ -23,8 +23,8 @@
         "hiddenTitle": true,
         "backgroundColor": "#faf9f6",
         "trafficLightPosition": {
-          "x": 16,
-          "y": 30
+          "x": 14,
+          "y": 16
         }
       }
     ],

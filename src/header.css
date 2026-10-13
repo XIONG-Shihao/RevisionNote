@@ -1,12 +1,12 @@
-/* Native traffic lights, note navigation, and editing controls share one header. */
-.app-shell { grid-template-rows:minmax(0,1fr); }
-.window-titlebar { position:absolute; top:0; left:0; right:0; height:68px; pointer-events:none; z-index:0; }
-.sidebar, .workspace { position:relative; }
+/* A compact, full-width native window strip sits above the application toolbar. */
+.app-shell { --window-strip-height:30px; grid-template-rows:var(--window-strip-height) minmax(0,1fr); }
+.window-titlebar { grid-column:1 / -1; grid-row:1; position:relative; height:var(--window-strip-height); z-index:1; border-bottom:1px solid var(--line); background:var(--surface) !important; }
+.sidebar, .workspace { position:relative; grid-row:2; }
 .sidebar-header { position:relative; z-index:1; }
 .sidebar-heading { min-width:0; flex:1; }
 .sidebar-header h1 { margin:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .sidebar-count { flex-shrink:0; }
-.macos .sidebar-header { padding-left:92px; padding-right:16px; gap:9px; }
+.macos .sidebar-header { padding-left:15px; padding-right:16px; gap:9px; }
 .macos .sidebar-toggle { width:30px; }
 .editor-toolbar { grid-template-columns:auto auto auto minmax(90px,1fr); gap:14px; }
 .editor-toolbar .search-field { width:min(232px,100%); min-width:90px; }
@@ -14,9 +14,9 @@
 .note-word-count { display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:calc(10px * var(--app-font-scale, 1)); color:var(--secondary); line-height:1.4; font-variant-numeric:tabular-nums; }
 .note-reading-controls .note-zoom-indicator { padding:1px 5px; margin-left:-5px; line-height:1.4; color:var(--secondary); }
 .sidebar-collapsed .editor-toolbar { padding-left:65px; }
-.macos.sidebar-collapsed .editor-toolbar { padding-left:137px; }
+.macos.sidebar-collapsed .editor-toolbar { padding-left:65px; }
 .show-sidebar { top:16px; }
-.macos .show-sidebar { left:92px; }
+.macos .show-sidebar { left:20px; }
 .section-disclosure { display:flex; align-items:center; justify-content:center; width:22px; height:24px; padding:0; flex-shrink:0; border-radius:4px; }
 .section-jump { flex:1; min-width:0; text-align:left; padding:2px 0; border-radius:3px; }
 .section-jump:hover, .section-disclosure:hover { color:var(--accent); }
@@ -26,5 +26,5 @@
   .note-reading-controls { width:52px; }
   .note-word-count { font-size:calc(9px * var(--app-font-scale, 1)); }
   .editor-toolbar .new-button { width:34px; height:34px; }
-  .macos .sidebar-header { padding-left:87px; padding-right:12px; gap:7px; }
+  .macos .sidebar-header { padding-left:15px; padding-right:12px; gap:7px; }
 }

@@ -54,20 +54,21 @@ test('language button shows only the target language and switching preserves con
   await expect(page.getByRole('button',{name:'Language',exact:true})).toHaveText('中');expect(await records(page)).toEqual(original);
 });
 
-test('single header places count and zoom between New note and Text style, including narrow and macOS layouts',async({page},testInfo)=>{
+test('compact window strip above the toolbar places count and zoom between New note and Text style, including narrow and macOS layouts',async({page},testInfo)=>{
   for(const width of [1280,1000,760]) {
     await page.setViewportSize({width,height:840});
     for(const mac of [false,true]) {
       await page.locator('.app-shell').evaluate((element,mac)=>element.classList.toggle('macos',mac),mac);
       const sidebar=(await page.locator('.sidebar-header').boundingBox())!, toolbar=(await page.locator('.editor-toolbar').boundingBox())!;
-      expect(sidebar.y).toBe(0);expect(toolbar.y).toBe(0);expect(toolbar.height).toBe(sidebar.height);
+      expect(sidebar.y).toBe(30);expect(toolbar.y).toBe(30);
+      const strip=(await page.locator('.window-titlebar').boundingBox())!;expect(strip.y).toBe(0);expect(strip.height).toBe(30);expect(strip.width).toBe(width);expect(toolbar.height).toBe(sidebar.height);
       const fresh=(await page.getByRole('button',{name:'New note',exact:true}).boundingBox())!;
       const meta=(await page.locator('.note-reading-controls').boundingBox())!;
       const style=(await page.getByRole('button',{name:'Text style',exact:true}).boundingBox())!;
       const search=(await page.getByRole('searchbox',{name:'Search notes'}).boundingBox())!;
       expect(meta.x).toBeGreaterThan(fresh.x+fresh.width);expect(style.x).toBeGreaterThan(meta.x+meta.width);
       expect(search.x).toBeGreaterThan(style.x+style.width);expect(search.x+search.width).toBeLessThanOrEqual(width);
-      if(mac)expect((await page.getByRole('button',{name:'Hide sidebar'}).boundingBox())!.x).toBeGreaterThan(80);
+      if(mac)expect((await page.getByRole('button',{name:'Hide sidebar'}).boundingBox())!.x).toBeLessThan(25);
       await expect(page.locator('.sidebar-heading')).toHaveText('Notes');await expect(page.locator('.sidebar-count')).toHaveText('1');
       await expect(page.locator('.document-footer')).toHaveCount(0);
       await page.getByRole('button',{name:'Text style',exact:true}).click();await expect(page.getByRole('menu',{name:'Formatting'})).toBeVisible();await page.keyboard.press('Escape');
