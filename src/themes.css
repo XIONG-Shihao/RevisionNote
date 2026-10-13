@@ -1,0 +1,127 @@
+/* Paper preferences never become document formatting. Dark mode uses one shared palette. */
+:root {
+  --paper: #fffefa; --surface: #f6f5f1; --panel: #faf8f3; --raised: #fffdf9;
+  --text: #2c2b29; --secondary: #817b6e; --subtle: #a09a8d;
+  --hover: #eeece6; --selected: #efe4c7; --control: #ece7db;
+  --line: #e9e7e2; --danger: #b45d4b; --danger-bg: #fff3ef;
+  --ui-shadow: 0 8px 30px #00000020; --selection: #f2dc9a;
+}
+:root[data-theme='white'] { --paper:#fff; --surface:#f5f5f5; --panel:#f8f8f8; --raised:#fff; --accent:#656970; --accent-bright:#858991; --text:#292b2e; --secondary:#686c72; --subtle:#858991; --hover:#eaecef; --selected:#dfe3e9; --control:#e9ebee; --line:#e1e3e7; --selection:#d4dfef; }
+:root[data-theme='warm'] { --paper:#fff3cf; --surface:#f5e8c3; --panel:#fbefcb; --raised:#fff7df; --accent:#997020; --accent-bright:#bc8b29; --text:#413720; --secondary:#796a46; --subtle:#938263; --hover:#ecddb4; --selected:#e6d097; --control:#efe0b8; --line:#e4d4aa; --selection:#e9d28e; }
+:root[data-theme='green'] { --paper:#f0f6ee; --surface:#e6eee3; --panel:#edf3ea; --raised:#f8fbf6; --accent:#47774e; --accent-bright:#629269; --text:#28392b; --secondary:#647a67; --subtle:#7f9281; --hover:#dce8d8; --selected:#ccdcca; --control:#dfe9dc; --line:#d4e0d1; --selection:#c8dfc4; }
+:root[data-theme='blue'] { --paper:#eff5fc; --surface:#e4edf7; --panel:#eaf1f9; --raised:#f8fbff; --accent:#427aa6; --accent-bright:#5d93bd; --text:#293847; --secondary:#61768c; --subtle:#8193a6; --hover:#d8e4f1; --selected:#c8dbed; --control:#dce7f3; --line:#d1deec; --selection:#c7dff3; }
+:root[data-theme='gray'] { --paper:#363636; --surface:#303030; --panel:#333; --raised:#414141; --accent:#c1c1c1; --accent-bright:#dedede; --text:#f2f2f2; --secondary:#c1c1c1; --subtle:#a9a9a9; --hover:#484848; --selected:#565656; --control:#454545; --line:#555; --selection:#66717d; --danger:#f29b8d; --danger-bg:#50352f; }
+:root[data-theme='lavender'] { --paper:#f6f0fa; --surface:#eee5f3; --panel:#f2ebf6; --raised:#fbf8fd; --accent:#836299; --accent-bright:#a383b8; --text:#3c3044; --secondary:#7c698a; --subtle:#9985a7; --hover:#e5d9ed; --selected:#dac9e5; --control:#e8deee; --line:#dfd2e8; --selection:#ddc9ee; }
+:root[data-mode='dark'] {
+  --paper:#252525; --surface:#1e1e1e; --panel:#222; --raised:#2e2e2e;
+  --text:#ededeb; --secondary:#b4b4b0; --subtle:#999995;
+  --accent:#d4b773; --accent-bright:#e4c77f; --hover:#363636; --selected:#484239;
+  --control:#393939; --line:#41413f; --danger:#f29b8d; --danger-bg:#442d29; --selection:#6b593b;
+  --ui-shadow:0 8px 30px #00000055;
+}
+
+.sidebar-appearance { position:relative; }
+.sidebar-utility-row { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; padding:0 0 7px; }
+.utility-button { min-height:35px; padding:7px 0; border-radius:8px; display:flex; gap:2px; align-items:center; justify-content:center; position:relative; color:var(--secondary); }
+.utility-button.active { color:var(--accent); background:var(--selected); }
+.language-button { font-size:calc(18px * var(--app-font-scale, 1)); line-height:1; font-weight:500; color:var(--secondary); }
+.current-language { color:var(--text); font-weight:650; }
+.language-slash { padding:0 2px; opacity:.5; }
+.utility-badge { min-width:14px; height:14px; border-radius:7px; font-size:calc(8px * var(--app-font-scale, 1)); background:var(--control); color:var(--secondary); position:absolute; top:3px; left:calc(50% + 6px); padding:1px 3px; }
+.theme-menu { position:absolute; bottom:calc(100% + 8px); left:0; right:0; background:var(--raised); color:var(--text); border:1px solid var(--line); padding:7px; border-radius:12px; box-shadow:var(--ui-shadow); z-index:12; }
+.theme-menu button { display:flex; align-items:center; width:100%; gap:10px; padding:8px; border-radius:6px; font-size:calc(12px * var(--app-font-scale, 1)); text-align:left; }
+.theme-menu button:hover, .theme-menu button:focus-visible { background:var(--hover); }
+.theme-menu button svg { margin-left:auto; color:var(--accent); }
+.note-context-menu { position:fixed; min-width:174px; padding:5px; border:1px solid var(--line); border-radius:9px; background:var(--raised); color:var(--text); box-shadow:var(--ui-shadow); z-index:40; }
+.note-context-menu button { width:100%; text-align:left; padding:8px 11px; font-size:calc(12px * var(--app-font-scale, 1)); border-radius:5px; }
+.note-context-menu button:hover, .note-context-menu button:focus-visible { background:var(--hover); outline:none; }
+.note-context-menu .danger-text { color:var(--danger); }
+.storage-status { padding:5px 10px; color:var(--danger); }
+
+/* Keep the existing default theme's detailed colors. Other papers share semantic surfaces. */
+:is(html:not([data-theme='default']), html[data-mode='dark']) { background:var(--paper); color:var(--text); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .app-shell { background:var(--paper); color:var(--text); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .window-titlebar { background:linear-gradient(to right,var(--surface) 0,var(--surface) var(--sidebar-width),var(--paper) var(--sidebar-width),var(--paper) 100%); color:var(--secondary); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .sidebar { background:var(--surface); border-color:var(--line); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .workspace, :is(html:not([data-theme='default']), html[data-mode='dark']) .editor-toolbar, :is(html:not([data-theme='default']), html[data-mode='dark']) .new-button { background:var(--paper); border-color:var(--line); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .device-label, :is(html:not([data-theme='default']), html[data-mode='dark']) .note-date, :is(html:not([data-theme='default']), html[data-mode='dark']) .document-footer, :is(html:not([data-theme='default']), html[data-mode='dark']) .note-preview, :is(html:not([data-theme='default']), html[data-mode='dark']) .note-preview time, :is(html:not([data-theme='default']), html[data-mode='dark']) .search-field kbd, :is(html:not([data-theme='default']), html[data-mode='dark']) .note-zoom-indicator { color:var(--secondary); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .sidebar-header .sidebar-count, :is(html:not([data-theme='default']), html[data-mode='dark']) .trash-count { background:var(--control); color:var(--secondary); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .note-group h2, :is(html:not([data-theme='default']), html[data-mode='dark']) .collection-button, :is(html:not([data-theme='default']), html[data-mode='dark']) .icon-button, :is(html:not([data-theme='default']), html[data-mode='dark']) .new-button { color:var(--secondary); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .note-card::after, :is(html:not([data-theme='default']), html[data-mode='dark']) .toolbar-divider, :is(html:not([data-theme='default']), html[data-mode='dark']) .menu-separator { background:var(--line); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .note-card:hover:not(:disabled), :is(html:not([data-theme='default']), html[data-mode='dark']) .collection-button:hover:not(:disabled), :is(html:not([data-theme='default']), html[data-mode='dark']) .icon-button:hover:not(:disabled), :is(html:not([data-theme='default']), html[data-mode='dark']) .note-zoom-indicator:hover { background:var(--hover); color:var(--text); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .note-card.selected, :is(html:not([data-theme='default']), html[data-mode='dark']) .icon-button.active { background:var(--selected); color:var(--text); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .toolbar-pill { background:linear-gradient(var(--raised),var(--paper)); border-color:var(--line); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .search-field { background:var(--panel); border-color:var(--line); color:var(--secondary); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .search-field:focus-within { background:var(--raised); border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 15%,transparent); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .search-field input { color:var(--text); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .search-field input::placeholder, :is(html:not([data-theme='default']), html[data-mode='dark']) .tiptap .is-editor-empty:first-child::before { color:var(--subtle); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .popover, :is(html:not([data-theme='default']), html[data-mode='dark']) .popover::before { background:var(--raised); border-color:var(--line); color:var(--text); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .style-option:hover, :is(html:not([data-theme='default']), html[data-mode='dark']) .table-option:hover { background:var(--hover); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .highlight-colors > span, :is(html:not([data-theme='default']), html[data-mode='dark']) .popover-caption, :is(html:not([data-theme='default']), html[data-mode='dark']) .table-popover > p { color:var(--secondary); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .table-preview, :is(html:not([data-theme='default']), html[data-mode='dark']) .table-preview span, :is(html:not([data-theme='default']), html[data-mode='dark']) .tiptap th, :is(html:not([data-theme='default']), html[data-mode='dark']) .tiptap td { border-color:var(--line); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .table-preview span, :is(html:not([data-theme='default']), html[data-mode='dark']) .tiptap th { background:var(--panel); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .insert-table, :is(html:not([data-theme='default']), html[data-mode='dark']) .primary-button { background:var(--selected); color:var(--accent); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .primary-button:hover { background:var(--hover); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .danger-text { color:var(--danger); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .tiptap { color:var(--text); caret-color:var(--accent); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .tiptap h1, :is(html:not([data-theme='default']), html[data-mode='dark']) .tiptap pre code { color:var(--text); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .tiptap a { color:var(--accent); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .tiptap blockquote { border-color:var(--accent); color:var(--secondary); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .tiptap code, :is(html:not([data-theme='default']), html[data-mode='dark']) .tiptap pre { background:var(--panel); color:var(--secondary); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .tiptap hr { border-color:var(--line); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .tiptap ul[data-type=taskList] li input { border-color:var(--secondary); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .tiptap ul[data-type=taskList] li input:checked { background:var(--accent); border-color:var(--accent); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .tiptap ul[data-type=taskList] li[data-checked=true] > div > p { color:var(--secondary); text-decoration-color:var(--subtle); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .tiptap .selectedCell::after { background:color-mix(in srgb,var(--accent) 20%,transparent); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .tiptap .column-resize-handle { background:var(--accent); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .document-footer, :is(html:not([data-theme='default']), html[data-mode='dark']) .sidebar-footer, :is(html:not([data-theme='default']), html[data-mode='dark']) .sidebar-header { border-color:var(--line); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .trash-banner, :is(html:not([data-theme='default']), html[data-mode='dark']) .file-attachment { background:var(--panel); border-color:var(--line); color:var(--secondary); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .file-attachment:hover { background:var(--hover); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .file-icon, :is(html:not([data-theme='default']), html[data-mode='dark']) .empty-note-icon { background:var(--raised); border-color:var(--line); color:var(--accent); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .file-info > span, :is(html:not([data-theme='default']), html[data-mode='dark']) .file-open, :is(html:not([data-theme='default']), html[data-mode='dark']) .image-attachment > span, :is(html:not([data-theme='default']), html[data-mode='dark']) .list-empty, :is(html:not([data-theme='default']), html[data-mode='dark']) .list-empty strong, :is(html:not([data-theme='default']), html[data-mode='dark']) .workspace-empty, :is(html:not([data-theme='default']), html[data-mode='dark']) .workspace-empty h2, :is(html:not([data-theme='default']), html[data-mode='dark']) .workspace-empty p { color:var(--secondary); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .attachment-error { color:var(--danger); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .error-banner { background:var(--danger-bg); border-color:var(--danger); color:var(--danger); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .error-banner .icon-button { color:var(--danger); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .revision-panel { background:var(--panel); border-color:var(--line); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .revision-heading > div, :is(html:not([data-theme='default']), html[data-mode='dark']) .reminders-collection { color:var(--accent); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .revision-heading h2 { color:var(--text); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .revision-tabs, :is(html:not([data-theme='default']), html[data-mode='dark']) .reminder-filter { background:var(--control); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .revision-tabs button[aria-pressed=true], :is(html:not([data-theme='default']), html[data-mode='dark']) .reminder-filter button[aria-pressed=true], :is(html:not([data-theme='default']), html[data-mode='dark']) .revision-card, :is(html:not([data-theme='default']), html[data-mode='dark']) .section-form { background:var(--raised); border-color:var(--line); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .revision-card.is-focused { border-color:var(--accent); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .revision-intro p, :is(html:not([data-theme='default']), html[data-mode='dark']) .revision-hint, :is(html:not([data-theme='default']), html[data-mode='dark']) .section-count, :is(html:not([data-theme='default']), html[data-mode='dark']) .section-title svg, :is(html:not([data-theme='default']), html[data-mode='dark']) .section-completed, :is(html:not([data-theme='default']), html[data-mode='dark']) .section-description, :is(html:not([data-theme='default']), html[data-mode='dark']) .section-excerpt, :is(html:not([data-theme='default']), html[data-mode='dark']) .review-row time, :is(html:not([data-theme='default']), html[data-mode='dark']) .reminder-when time, :is(html:not([data-theme='default']), html[data-mode='dark']) .revision-empty, :is(html:not([data-theme='default']), html[data-mode='dark']) .revision-empty strong, :is(html:not([data-theme='default']), html[data-mode='dark']) .revision-empty p, :is(html:not([data-theme='default']), html[data-mode='dark']) .section-form label, :is(html:not([data-theme='default']), html[data-mode='dark']) .section-form label > span, :is(html:not([data-theme='default']), html[data-mode='dark']) .section-form small, :is(html:not([data-theme='default']), html[data-mode='dark']) .fixed-completion, :is(html:not([data-theme='default']), html[data-mode='dark']) .fixed-completion small, :is(html:not([data-theme='default']), html[data-mode='dark']) .section-form-actions button, :is(html:not([data-theme='default']), html[data-mode='dark']) .reminder-open span { color:var(--secondary); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .section-create, :is(html:not([data-theme='default']), html[data-mode='dark']) .due-label, :is(html:not([data-theme='default']), html[data-mode='dark']) .review-complete, :is(html:not([data-theme='default']), html[data-mode='dark']) .section-form-actions button[type=submit] { background:var(--selected); color:var(--accent); border-color:var(--line); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .section-schedule, :is(html:not([data-theme='default']), html[data-mode='dark']) .section-actions { border-color:var(--line); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .review-row input { accent-color:var(--accent); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .section-actions button, :is(html:not([data-theme='default']), html[data-mode='dark']) .is-due { color:var(--accent); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .section-actions button:last-child, :is(html:not([data-theme='default']), html[data-mode='dark']) .revision-error { color:var(--danger); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .content-removed { background:var(--danger-bg); color:var(--danger); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .section-form input, :is(html:not([data-theme='default']), html[data-mode='dark']) .section-form textarea { background:var(--paper); border-color:var(--line); color:var(--text); outline-color:var(--accent); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .revision-linked { background:color-mix(in srgb,var(--accent) 15%,transparent); box-shadow:-3px 0 var(--accent); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) .revision-tabs span, :is(html:not([data-theme='default']), html[data-mode='dark']) .revision-due-count { background:var(--accent); color:var(--paper); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) ::selection { background:var(--selection); }
+:is(html:not([data-theme='default']), html[data-mode='dark']) ::-webkit-scrollbar-thumb { background-color:var(--control); }
+
+/* Canvas colors and attached photographs are preserved; only palette chrome changes. */
+:is(html[data-mode='dark'],html[data-theme='gray']) :is(.mac-markup-palette,.markup-auxiliary,.mac-text-mini-toolbar) { background:linear-gradient(#353535,#292929); border-color:var(--line); }
+:is(html[data-mode='dark'],html[data-theme='gray']) :is(.mac-palette-popover,.mac-palette-popover::after,.mac-color-panel,.drawing-selection-controls,.ruler-controls,.inline-markup-hint) { background:var(--raised); border-color:var(--line); color:var(--text); }
+:is(html[data-mode='dark'],html[data-theme='gray']) :is(.mac-palette-button,.mac-shape-grid button,.mac-text-mini-toolbar button,.markup-auxiliary .icon-button) { color:var(--text); }
+:is(html[data-mode='dark'],html[data-theme='gray']) :is(.mac-palette-button:hover:not(:disabled),.mac-palette-button.expanded,.mac-brush-option:hover,.mac-selection-popover button:hover,.mac-shape-grid button:hover,.mac-color-modes button.selected) { background:var(--hover); }
+:is(html[data-mode='dark'],html[data-theme='gray']) :is(.mac-palette-button.selected,.mac-width-presets button.selected) { color:#252525; background:#ededeb; }
+:is(html[data-mode='dark'],html[data-theme='gray']) :is(.mac-width-presets,.mac-text-popover,.mac-text-popover::before,.mac-text-marks,.mac-text-alignments) { background:var(--control); border-color:var(--line); }
+:is(html[data-mode='dark'],html[data-theme='gray']) .mac-width-presets button { color:var(--text); }
+:is(html[data-mode='dark'],html[data-theme='gray']) .mac-width-presets button.selected { color:#252525; }
+:is(html[data-mode='dark'],html[data-theme='gray']) :is(.mac-show-colors,.mac-more-text-colors,.mac-font-controls button,.mac-font-controls select,.mac-text-marks button,.mac-text-alignments button) { background:var(--hover); color:var(--text); border-color:var(--line); }
+:is(html[data-mode='dark'],html[data-theme='gray']) .mac-text-marks button[aria-pressed=true] { background:#5a5a5a; }
+:is(html[data-mode='dark'],html[data-theme='gray']) .mac-text-alignments button[aria-pressed=true] { background:#008bff; color:white; }
+:is(html[data-mode='dark'],html[data-theme='gray']) :is(.mac-colors-title,.mac-color-slider,.mac-rgb-sliders label,.mac-hex-color,.mac-eyedropper,.mac-clear-drawing) { color:var(--secondary); }
+:is(html[data-mode='dark'],html[data-theme='gray']) :is(.mac-color-slider output,.mac-hex-color input[type=text],.mac-hex-color input:not([type]),.drawing-selection-controls input) { background:var(--paper); color:var(--text); border-color:var(--line); }
+:is(html[data-mode='dark'],html[data-theme='gray']) :is(.mac-saved-colors,.mac-palette-divider) { border-color:var(--line); }
+:is(html[data-mode='dark'],html[data-theme='gray']) .mac-palette-divider { background:var(--line); }
+:is(html[data-mode='dark'],html[data-theme='gray']) :is(.markup-editor,.markup-content,.markup-header,.drawing-preview-caption) { background:var(--paper); color:var(--text); border-color:var(--line); }
+:is(html[data-mode='dark'],html[data-theme='gray']) :is(.markup-editor .icon-button,.drawing-preview-caption > span,.drawing-preview-caption > span:last-child,.image-markup-action) { color:var(--secondary); }
+:is(html[data-mode='dark'],html[data-theme='gray']) .toast { background:#45433e; color:#f4f2ec; }
+
+/* Keep chosen highlights readable on a dark page without rewriting their colors. */
+:is(html[data-mode='dark'],html[data-theme='gray']) .tiptap mark { color:#252525; }
+
+:is(html:not([data-theme='default']),html[data-mode='dark']) :is(.note-card.selected,.note-card:has(+ .selected))::after { background:transparent; }
