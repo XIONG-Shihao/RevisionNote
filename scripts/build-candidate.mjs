@@ -25,6 +25,7 @@ try {
   const name = 'candidate app.app';
   await rm(resolve(output, name), { recursive: true, force: true });
   await rename(resolve(root, 'src-tauri/target/release/bundle/macos', name), resolve(output, name));
+  run('codesign', ['--force', '--deep', '--sign', '-', '--timestamp=none', resolve(output, name)]);
   await rm(resolve(root, 'src-tauri/target/release/revision-notes'), { force: true });
   const commit = run('git', ['rev-parse', revision], { stdio: 'pipe' }).stdout.toString().trim();
   await writeFile(resolve(output, 'candidate-source.json'), JSON.stringify({

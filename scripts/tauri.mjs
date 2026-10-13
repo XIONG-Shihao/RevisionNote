@@ -17,6 +17,8 @@ if (args[0] === 'build' && !args.includes('--no-bundle') && process.platform ===
   for (const name of apps) {
     await rm(resolve(output, name), { recursive: true, force: true });
     await rename(resolve(staging, name), resolve(output, name));
+    const signature = spawnSync('codesign', ['--force', '--deep', '--sign', '-', '--timestamp=none', resolve(output, name)], { stdio: 'inherit' });
+    if (signature.status !== 0) throw new Error('Local application signing failed');
     console.log(`Application: ${resolve(output, name)}`);
   }
   // These are generated bundles of this project, not user applications.
