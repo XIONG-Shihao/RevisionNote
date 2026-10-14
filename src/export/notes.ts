@@ -2,7 +2,7 @@ import type { JSONContent, Editor } from '@tiptap/react';
 import type { Attachment, Note } from '../types';
 import type { ParagraphChild } from 'docx';
 import type { Drawing } from '../drawing/model';
-import { drawingPng, renderDrawing } from '../drawing/render';
+import { canvasPixels, drawingPng, renderDrawing } from '../drawing/render';
 import { desktop, storage } from '../storage';
 import { t } from '../i18n';
 
@@ -159,10 +159,26 @@ async function pdfHTML(note: Note, editor: Editor, assets: Resources) {
       const file = id ? assets.files.get(id) : [...assets.files.values()].find(item => item.attachment.name === source.alt);
       if (file) (target as HTMLImageElement).src = file.url;
     }
+    if (source.classList.contains('image-attachment-placeholder')) {
+      // Export loads original assets independently of viewport preview loading.
+      const id = source.closest('[data-attachment-id]')?.getAttribute('data-attachment-id');
+      const file = id ? assets.files.get(id) : undefined;
+      if (file) {
+        const picture = document.createElement('img'); picture.src = file.url; picture.alt = file.attachment.name;
+        picture.style.cssText = 'display:block;max-width:100%;max-height:480px;object-fit:contain;border-radius:6px';
+        const caption = document.createElement('div'); caption.textContent = file.attachment.name;
+        target.replaceChildren(picture, caption);
+        target.style.width = 'auto'; target.style.height = 'auto'; target.style.maxHeight = 'none'; target.style.display = 'block';
+      }
+    }
     if (source instanceof HTMLCanvasElement) {
       const id = source.closest('[data-drawing-id]')?.getAttribute('data-drawing-id');
       const drawing = source.closest('.page-ink-preview') ? note.content.attrs?.pageInk as Drawing : id ? assets.drawings.get(id)?.drawing : undefined;
-      const output = document.createElement('canvas'); output.width = source.width; output.height = source.height;
+      const output = document.createElement('canvas');
+      // Offscreen preview canvases have released their backing stores. Rasterize
+      // the saved vectors at the displayed CSS size, not that 1 × 1 placeholder.
+      const size = canvasPixels(source.clientWidth || drawing?.width || 1, source.clientHeight || drawing?.height || 1, Math.min(window.devicePixelRatio || 1, 2));
+      output.width = size.width; output.height = size.height;
       if (drawing) renderDrawing(output, drawing, drawing.background ? await image(assets.files.get(drawing.background.id)!.blob) : undefined, !!source.closest('.page-ink-preview'));
       else output.getContext('2d')!.drawImage(source, 0, 0);
       const png = document.createElement('img'); png.src = output.toDataURL('image/png'); png.style.cssText = target.style.cssText; png.alt = t('Drawing'); target.replaceWith(png);

@@ -19,7 +19,7 @@ import { Toolbar } from './components/Toolbar';
 import { NoteEditor } from './components/NoteEditor';
 import { DrawingContext, type DrawingSession } from './drawing/DrawingNode';
 import { DrawingEditor } from './drawing/DrawingEditor';
-import type { Drawing } from './drawing/model';
+import { createDrawing, type Drawing } from './drawing/model';
 import { preparePageInk } from './drawing/PageInk';
 import { RevisionPanel } from './revisions/RevisionPanel';
 import { writeSections } from './revisions/RevisionSections';
@@ -362,7 +362,7 @@ export default function App() {
       return;
     }
     if (!selected || !editor || busyRef.current) return;
-    openDrawing({ editor, id: `page-${selected.id}`, drawing: preparePageInk(editor), readOnly: trash, page: true });
+    openDrawing({ editor, id: `page-${selected.id}`, drawing: (editor.state.doc.attrs.pageInk as Drawing | null) ?? createDrawing(), readOnly: trash, page: true });
   };
 
   const saveDrawing = (drawing: Drawing) => {

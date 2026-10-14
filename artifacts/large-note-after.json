@@ -1,0 +1,757 @@
+{
+  "label": "after",
+  "url": "http://127.0.0.1:1431",
+  "generatedAt": "2026-10-14T06:16:29.664Z",
+  "sourceRevision": "16132c0 + performance fixes in this commit",
+  "fixture": {
+    "sections": 500,
+    "logicalTextBlocks": 1501,
+    "inlineDrawings": 50,
+    "strokes": 4000,
+    "images": 42,
+    "audio": 20,
+    "noteJSONBytes": 6591029
+  },
+  "environment": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpu": "Apple M5 Pro",
+    "memoryBytes": 68719476736,
+    "viewport": {
+      "width": 1280,
+      "height": 840
+    },
+    "deviceScaleFactor": 1
+  },
+  "engines": {
+    "chromium": {
+      "browserVersion": "156.0.8078.4",
+      "fixtureMediaBytes": 72501720,
+      "samples": [
+        {
+          "load": {
+            "ms": 339.7000000476837,
+            "rectReads": 9498,
+            "canvasClears": 4,
+            "canvasPixels": 1528200,
+            "blobBytes": 1810064,
+            "blobCount": 2,
+            "longTasks": [
+              199
+            ],
+            "canvases": 51,
+            "allocatedPixels": 764149
+          },
+          "panel": {
+            "ms": 32.799999952316284,
+            "rectReads": 0,
+            "canvasClears": 0
+          },
+          "selection": {
+            "ms": 351.89999997615814,
+            "rectReads": 1583,
+            "canvasClears": 0
+          },
+          "typing": {
+            "ms": 85.30000007152557,
+            "rectReads": 3166,
+            "canvasClears": 0
+          },
+          "language": {
+            "ms": 60.40000009536743,
+            "rectReads": 3166,
+            "canvasClears": 0
+          },
+          "markup": {
+            "ms": 19.800000071525574,
+            "rectReads": 1583,
+            "canvasClears": 0
+          },
+          "draw": {
+            "ms": 392.1999999284744,
+            "maxFrameGap": 50,
+            "strokeCount": 4001
+          },
+          "move": {
+            "ms": 183.30000007152557,
+            "rectReads": 4749,
+            "canvasClears": 2
+          },
+          "photo": {
+            "ms": 42
+          },
+          "audio": {
+            "ms": 0.19999992847442627,
+            "playing": true,
+            "duration": 5
+          },
+          "noteSwitch": {
+            "ms": 57.299999952316284
+          },
+          "final": {
+            "rectReads": 52239,
+            "canvasClears": 42,
+            "canvasPixels": 15241160,
+            "blobBytes": 7080212,
+            "blobCount": 7,
+            "longTasks": [
+              199,
+              52,
+              62,
+              72,
+              51,
+              73,
+              60
+            ]
+          }
+        },
+        {
+          "load": {
+            "ms": 341.3000000715256,
+            "rectReads": 9498,
+            "canvasClears": 4,
+            "canvasPixels": 1528200,
+            "blobBytes": 1810064,
+            "blobCount": 2,
+            "longTasks": [
+              198
+            ],
+            "canvases": 51,
+            "allocatedPixels": 764149
+          },
+          "panel": {
+            "ms": 34.799999952316284,
+            "rectReads": 0,
+            "canvasClears": 0
+          },
+          "selection": {
+            "ms": 350.7999999523163,
+            "rectReads": 1583,
+            "canvasClears": 0
+          },
+          "typing": {
+            "ms": 113.60000002384186,
+            "rectReads": 3166,
+            "canvasClears": 0
+          },
+          "language": {
+            "ms": 57.200000047683716,
+            "rectReads": 3166,
+            "canvasClears": 0
+          },
+          "markup": {
+            "ms": 19.700000047683716,
+            "rectReads": 1583,
+            "canvasClears": 0
+          },
+          "draw": {
+            "ms": 405.1999999284744,
+            "maxFrameGap": 50,
+            "strokeCount": 4001
+          },
+          "move": {
+            "ms": 172.60000002384186,
+            "rectReads": 4749,
+            "canvasClears": 2
+          },
+          "photo": {
+            "ms": 39.89999997615814
+          },
+          "audio": {
+            "ms": 0.2999999523162842,
+            "playing": true,
+            "duration": 5
+          },
+          "noteSwitch": {
+            "ms": 57.200000047683716
+          },
+          "final": {
+            "rectReads": 49073,
+            "canvasClears": 42,
+            "canvasPixels": 15241160,
+            "blobBytes": 7080212,
+            "blobCount": 7,
+            "longTasks": [
+              198,
+              50,
+              61,
+              71,
+              52,
+              73,
+              59
+            ]
+          }
+        },
+        {
+          "load": {
+            "ms": 341.2000000476837,
+            "rectReads": 9498,
+            "canvasClears": 4,
+            "canvasPixels": 1528200,
+            "blobBytes": 1810064,
+            "blobCount": 2,
+            "longTasks": [
+              196
+            ],
+            "canvases": 51,
+            "allocatedPixels": 764149
+          },
+          "panel": {
+            "ms": 47.10000002384186,
+            "rectReads": 0,
+            "canvasClears": 0
+          },
+          "selection": {
+            "ms": 354.1999999284744,
+            "rectReads": 1583,
+            "canvasClears": 0
+          },
+          "typing": {
+            "ms": 112.60000002384186,
+            "rectReads": 3166,
+            "canvasClears": 0
+          },
+          "language": {
+            "ms": 56.89999997615814,
+            "rectReads": 3166,
+            "canvasClears": 0
+          },
+          "markup": {
+            "ms": 30.100000023841858,
+            "rectReads": 1583,
+            "canvasClears": 2
+          },
+          "draw": {
+            "ms": 379.2999999523163,
+            "maxFrameGap": 50,
+            "strokeCount": 4001
+          },
+          "move": {
+            "ms": 172.40000009536743,
+            "rectReads": 4749,
+            "canvasClears": 2
+          },
+          "photo": {
+            "ms": 41.10000002384186
+          },
+          "audio": {
+            "ms": 0.19999992847442627,
+            "playing": true,
+            "duration": 5
+          },
+          "noteSwitch": {
+            "ms": 56.39999997615814
+          },
+          "final": {
+            "rectReads": 50656,
+            "canvasClears": 42,
+            "canvasPixels": 15241160,
+            "blobBytes": 7080212,
+            "blobCount": 7,
+            "longTasks": [
+              196,
+              61,
+              71,
+              52,
+              73,
+              59
+            ]
+          }
+        },
+        {
+          "load": {
+            "ms": 340.3000000715256,
+            "rectReads": 7915,
+            "canvasClears": 4,
+            "canvasPixels": 1528200,
+            "blobBytes": 1810064,
+            "blobCount": 2,
+            "longTasks": [
+              195
+            ],
+            "canvases": 51,
+            "allocatedPixels": 764149
+          },
+          "panel": {
+            "ms": 47.199999928474426,
+            "rectReads": 0,
+            "canvasClears": 0
+          },
+          "selection": {
+            "ms": 353.3000000715256,
+            "rectReads": 1583,
+            "canvasClears": 0
+          },
+          "typing": {
+            "ms": 114.90000009536743,
+            "rectReads": 3166,
+            "canvasClears": 0
+          },
+          "language": {
+            "ms": 56.700000047683716,
+            "rectReads": 3166,
+            "canvasClears": 0
+          },
+          "markup": {
+            "ms": 30.799999952316284,
+            "rectReads": 1583,
+            "canvasClears": 2
+          },
+          "draw": {
+            "ms": 385.89999997615814,
+            "maxFrameGap": 50,
+            "strokeCount": 4001
+          },
+          "move": {
+            "ms": 175.5,
+            "rectReads": 4749,
+            "canvasClears": 2
+          },
+          "photo": {
+            "ms": 39.5
+          },
+          "audio": {
+            "ms": 0.20000004768371582,
+            "playing": true,
+            "duration": 5
+          },
+          "noteSwitch": {
+            "ms": 56.800000071525574
+          },
+          "final": {
+            "rectReads": 49073,
+            "canvasClears": 42,
+            "canvasPixels": 15241160,
+            "blobBytes": 7080212,
+            "blobCount": 7,
+            "longTasks": [
+              195,
+              64,
+              70,
+              51,
+              73,
+              58
+            ]
+          }
+        },
+        {
+          "load": {
+            "ms": 339.5,
+            "rectReads": 7915,
+            "canvasClears": 4,
+            "canvasPixels": 1528200,
+            "blobBytes": 1810064,
+            "blobCount": 2,
+            "longTasks": [
+              194
+            ],
+            "canvases": 51,
+            "allocatedPixels": 764149
+          },
+          "panel": {
+            "ms": 44.300000071525574,
+            "rectReads": 0,
+            "canvasClears": 0
+          },
+          "selection": {
+            "ms": 357.2999999523163,
+            "rectReads": 1583,
+            "canvasClears": 0
+          },
+          "typing": {
+            "ms": 113.29999995231628,
+            "rectReads": 3166,
+            "canvasClears": 0
+          },
+          "language": {
+            "ms": 57.10000002384186,
+            "rectReads": 3166,
+            "canvasClears": 0
+          },
+          "markup": {
+            "ms": 20.399999976158142,
+            "rectReads": 1583,
+            "canvasClears": 0
+          },
+          "draw": {
+            "ms": 394.39999997615814,
+            "maxFrameGap": 50,
+            "strokeCount": 4001
+          },
+          "move": {
+            "ms": 174.30000007152557,
+            "rectReads": 4749,
+            "canvasClears": 2
+          },
+          "photo": {
+            "ms": 40.699999928474426
+          },
+          "audio": {
+            "ms": 0.10000002384185791,
+            "playing": true,
+            "duration": 5
+          },
+          "noteSwitch": {
+            "ms": 56.60000002384186
+          },
+          "final": {
+            "rectReads": 49073,
+            "canvasClears": 42,
+            "canvasPixels": 15241160,
+            "blobBytes": 7080212,
+            "blobCount": 7,
+            "longTasks": [
+              194,
+              60,
+              71,
+              52,
+              74,
+              60
+            ]
+          }
+        }
+      ]
+    },
+    "webkit": {
+      "browserVersion": "27.2",
+      "fixtureMediaBytes": 74337876,
+      "samples": [
+        {
+          "load": {
+            "ms": 426,
+            "rectReads": 7915,
+            "canvasClears": 4,
+            "canvasPixels": 1528200,
+            "blobBytes": 1853782,
+            "blobCount": 2,
+            "longTasks": [],
+            "canvases": 51,
+            "allocatedPixels": 764149
+          },
+          "panel": {
+            "ms": 103,
+            "rectReads": 0,
+            "canvasClears": 2
+          },
+          "selection": {
+            "ms": 361,
+            "rectReads": 0,
+            "canvasClears": 0
+          },
+          "typing": {
+            "ms": 224,
+            "rectReads": 1583,
+            "canvasClears": 0
+          },
+          "language": {
+            "ms": 223,
+            "rectReads": 3166,
+            "canvasClears": 0
+          },
+          "markup": {
+            "ms": 36,
+            "rectReads": 1583,
+            "canvasClears": 2
+          },
+          "draw": {
+            "ms": 221,
+            "maxFrameGap": 89,
+            "strokeCount": 4001
+          },
+          "move": {
+            "ms": 220,
+            "rectReads": 6332,
+            "canvasClears": 2
+          },
+          "photo": {
+            "ms": 54
+          },
+          "audio": {
+            "ms": 8,
+            "playing": true,
+            "duration": 5
+          },
+          "noteSwitch": {
+            "ms": 410
+          },
+          "final": {
+            "rectReads": 50656,
+            "canvasClears": 36,
+            "canvasPixels": 12975770,
+            "blobBytes": 7255084,
+            "blobCount": 7,
+            "longTasks": []
+          }
+        },
+        {
+          "load": {
+            "ms": 421,
+            "rectReads": 9498,
+            "canvasClears": 4,
+            "canvasPixels": 1528200,
+            "blobBytes": 1853782,
+            "blobCount": 2,
+            "longTasks": [],
+            "canvases": 51,
+            "allocatedPixels": 764149
+          },
+          "panel": {
+            "ms": 112,
+            "rectReads": 0,
+            "canvasClears": 2
+          },
+          "selection": {
+            "ms": 361,
+            "rectReads": 0,
+            "canvasClears": 0
+          },
+          "typing": {
+            "ms": 222,
+            "rectReads": 1583,
+            "canvasClears": 0
+          },
+          "language": {
+            "ms": 222,
+            "rectReads": 3166,
+            "canvasClears": 0
+          },
+          "markup": {
+            "ms": 36,
+            "rectReads": 1583,
+            "canvasClears": 2
+          },
+          "draw": {
+            "ms": 222,
+            "maxFrameGap": 90,
+            "strokeCount": 4001
+          },
+          "move": {
+            "ms": 234,
+            "rectReads": 7915,
+            "canvasClears": 2
+          },
+          "photo": {
+            "ms": 68
+          },
+          "audio": {
+            "ms": 8,
+            "playing": true,
+            "duration": 5
+          },
+          "noteSwitch": {
+            "ms": 419
+          },
+          "final": {
+            "rectReads": 50656,
+            "canvasClears": 36,
+            "canvasPixels": 12975770,
+            "blobBytes": 7255084,
+            "blobCount": 7,
+            "longTasks": []
+          }
+        },
+        {
+          "load": {
+            "ms": 405,
+            "rectReads": 7915,
+            "canvasClears": 4,
+            "canvasPixels": 1528200,
+            "blobBytes": 1853782,
+            "blobCount": 2,
+            "longTasks": [],
+            "canvases": 51,
+            "allocatedPixels": 764149
+          },
+          "panel": {
+            "ms": 109,
+            "rectReads": 0,
+            "canvasClears": 2
+          },
+          "selection": {
+            "ms": 361,
+            "rectReads": 0,
+            "canvasClears": 0
+          },
+          "typing": {
+            "ms": 219,
+            "rectReads": 1583,
+            "canvasClears": 0
+          },
+          "language": {
+            "ms": 221,
+            "rectReads": 3166,
+            "canvasClears": 0
+          },
+          "markup": {
+            "ms": 36,
+            "rectReads": 1583,
+            "canvasClears": 2
+          },
+          "draw": {
+            "ms": 209,
+            "maxFrameGap": 89,
+            "strokeCount": 4001
+          },
+          "move": {
+            "ms": 224,
+            "rectReads": 6332,
+            "canvasClears": 2
+          },
+          "photo": {
+            "ms": 68
+          },
+          "audio": {
+            "ms": 8,
+            "playing": true,
+            "duration": 5
+          },
+          "noteSwitch": {
+            "ms": 412
+          },
+          "final": {
+            "rectReads": 49073,
+            "canvasClears": 36,
+            "canvasPixels": 12975770,
+            "blobBytes": 7255084,
+            "blobCount": 7,
+            "longTasks": []
+          }
+        },
+        {
+          "load": {
+            "ms": 410,
+            "rectReads": 7915,
+            "canvasClears": 4,
+            "canvasPixels": 1528200,
+            "blobBytes": 1853782,
+            "blobCount": 2,
+            "longTasks": [],
+            "canvases": 51,
+            "allocatedPixels": 764149
+          },
+          "panel": {
+            "ms": 95,
+            "rectReads": 0,
+            "canvasClears": 2
+          },
+          "selection": {
+            "ms": 360,
+            "rectReads": 0,
+            "canvasClears": 0
+          },
+          "typing": {
+            "ms": 227,
+            "rectReads": 1583,
+            "canvasClears": 0
+          },
+          "language": {
+            "ms": 222,
+            "rectReads": 3166,
+            "canvasClears": 0
+          },
+          "markup": {
+            "ms": 38,
+            "rectReads": 1583,
+            "canvasClears": 2
+          },
+          "draw": {
+            "ms": 222,
+            "maxFrameGap": 94,
+            "strokeCount": 4001
+          },
+          "move": {
+            "ms": 227,
+            "rectReads": 3166,
+            "canvasClears": 2
+          },
+          "photo": {
+            "ms": 49
+          },
+          "audio": {
+            "ms": 12,
+            "playing": true,
+            "duration": 5
+          },
+          "noteSwitch": {
+            "ms": 414
+          },
+          "final": {
+            "rectReads": 50656,
+            "canvasClears": 38,
+            "canvasPixels": 13713050,
+            "blobBytes": 7255084,
+            "blobCount": 7,
+            "longTasks": []
+          }
+        },
+        {
+          "load": {
+            "ms": 411,
+            "rectReads": 7915,
+            "canvasClears": 4,
+            "canvasPixels": 1528200,
+            "blobBytes": 1853782,
+            "blobCount": 2,
+            "longTasks": [],
+            "canvases": 51,
+            "allocatedPixels": 764149
+          },
+          "panel": {
+            "ms": 102,
+            "rectReads": 0,
+            "canvasClears": 2
+          },
+          "selection": {
+            "ms": 358,
+            "rectReads": 0,
+            "canvasClears": 0
+          },
+          "typing": {
+            "ms": 224,
+            "rectReads": 1583,
+            "canvasClears": 0
+          },
+          "language": {
+            "ms": 225,
+            "rectReads": 3166,
+            "canvasClears": 0
+          },
+          "markup": {
+            "ms": 36,
+            "rectReads": 1583,
+            "canvasClears": 2
+          },
+          "draw": {
+            "ms": 221,
+            "maxFrameGap": 90,
+            "strokeCount": 4001
+          },
+          "move": {
+            "ms": 221,
+            "rectReads": 4749,
+            "canvasClears": 2
+          },
+          "photo": {
+            "ms": 62
+          },
+          "audio": {
+            "ms": 9,
+            "playing": true,
+            "duration": 5
+          },
+          "noteSwitch": {
+            "ms": 410
+          },
+          "final": {
+            "rectReads": 49073,
+            "canvasClears": 38,
+            "canvasPixels": 13713050,
+            "blobBytes": 7255084,
+            "blobCount": 7,
+            "longTasks": []
+          }
+        }
+      ]
+    }
+  }
+}

@@ -342,7 +342,7 @@ export function DrawingEditor({ editor, drawingId, draft, page, initial, readOnl
         style={{ aspectRatio: page ? undefined : `${drawing.width} / ${drawing.height}`, cursor: readOnly ? 'default' : tool === 'lasso' && selected.length ? 'move' : 'crosshair' }}
         onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}>
         <div className={page ? 'page-ink-world' : 'inline-ink-world'} style={page ? { width: drawing.width, height: drawing.height } : undefined}>
-        <DrawingCanvas drawing={selectedText && !readOnly && !pickingColor ? { ...drawing, strokes: drawing.strokes.filter(stroke => stroke.id !== selectedText.id) } : drawing} image={image} transparent className="markup-canvas" />
+        <DrawingCanvas drawing={selectedText && !readOnly && !pickingColor ? { ...drawing, strokes: drawing.strokes.filter(stroke => stroke.id !== selectedText.id) } : drawing} image={image} transparent incremental className="markup-canvas" />
         {imageLoading && <div className="canvas-image-loading"><LoaderCircle className="spin" size={20} />{t("Loading image…")}</div>}
         <svg className="drawing-guides" viewBox={`0 0 ${drawing.width} ${drawing.height}`} aria-hidden="true">
           {lasso.length > 0 && <path d={`M${lasso.map(p => `${p.x},${p.y}`).join(' L')} Z`} fill="#3478f613" stroke="#3478f6" strokeWidth="1.5" strokeDasharray="5 4" />}

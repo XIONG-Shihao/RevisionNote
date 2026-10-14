@@ -68,6 +68,8 @@ test('link insertion extends editing operations instead of replacing them in the
   await expect(page.getByRole('menuitem', { name: 'Copy', exact: true })).toBeEnabled();
   await page.getByRole('menuitem', { name: 'Select all', exact: true }).click();
   await expect.poll(() => page.evaluate(() => window.getSelection()?.toString().trim())).toBe('细胞结构参考资料');
+  // Keep setup typing and this new edit in separate 500 ms undo groups.
+  await page.waitForTimeout(550);
   await body(page).press('ArrowRight'); await body(page).pressSequentially('新增');
   await body(page).locator('h1').click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Undo', exact: true }).click();

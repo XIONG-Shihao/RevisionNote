@@ -43,10 +43,10 @@ export function errorText(error: unknown): string {
   return locale === 'zh-CN' ? `${t('The operation could not be completed.')} ${clean}` : clean;
 }
 const segmenters = new Map<Locale, Intl.Segmenter>();
-export function wordCount(text: string) {
+export function wordCount(text: string, language: Locale = locale) {
   // Intl.Segmenter counts Chinese words as well as whitespace-delimited languages.
-  let segmenter = segmenters.get(locale);
-  if (!segmenter) { segmenter = new Intl.Segmenter(locale, { granularity: 'word' }); segmenters.set(locale, segmenter); }
+  let segmenter = segmenters.get(language);
+  if (!segmenter) { segmenter = new Intl.Segmenter(language, { granularity: 'word' }); segmenters.set(language, segmenter); }
   let count = 0;
   for (const part of segmenter.segment(text)) if (part.isWordLike) count++;
   return count;

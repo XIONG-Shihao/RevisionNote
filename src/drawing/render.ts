@@ -3,6 +3,17 @@ import { t } from '../i18n';
 import { outline, type Drawing, type Point, type Stroke } from './model';
 
 const inkLayers = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
+const inkBases = new WeakMap<HTMLCanvasElement, { canvas: HTMLCanvasElement; strokes: Stroke[]; width: number; height: number; dark: boolean }>();
+
+// Release offscreen backing stores while keeping the canvas's CSS geometry.
+export function releaseDrawingCanvas(canvas: HTMLCanvasElement) {
+  const base = inkBases.get(canvas);
+  if (base) { base.canvas.width = 1; base.canvas.height = 1; inkBases.delete(canvas); }
+  const layer = inkLayers.get(canvas);
+  if (layer) { layer.width = 1; layer.height = 1; inkLayers.delete(canvas); }
+  if (canvas.width !== 1) canvas.width = 1;
+  if (canvas.height !== 1) canvas.height = 1;
+}
 
 export function canvasPixels(width: number, height: number, scale: number) {
   const ratio = Math.min(scale, 8192 / Math.max(width, height), Math.sqrt(16_000_000 / (width * height)));
@@ -117,7 +128,7 @@ export function drawPaper(ctx: CanvasRenderingContext2D, drawing: Drawing, image
   }
 }
 
-export function renderDrawing(canvas: HTMLCanvasElement, drawing: Drawing, image?: HTMLImageElement | null, transparent = false, darkPaper = false) {
+export function renderDrawing(canvas: HTMLCanvasElement, drawing: Drawing, image?: HTMLImageElement | null, transparent = false, darkPaper = false, incremental = false) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   ctx.resetTransform(); ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -130,7 +141,28 @@ export function renderDrawing(canvas: HTMLCanvasElement, drawing: Drawing, image
   if (layer.height !== canvas.height) layer.height = canvas.height;
   const ink = layer.getContext('2d')!;
   ink.resetTransform(); ink.clearRect(0, 0, layer.width, layer.height);
-  ink.scale(layer.width / drawing.width, layer.height / drawing.height); drawInk(ink, drawing, darkPaper);
+  if (incremental && drawing.strokes.length) {
+    // Gesture previews replace only the last stroke. Earlier stroke objects are
+    // immutable; moving/recoloring/undo, resizing or theme changes invalidate it.
+    let base = inkBases.get(canvas);
+    const count = drawing.strokes.length - 1;
+    if (!base || base.canvas.width !== layer.width || base.canvas.height !== layer.height
+      || base.width !== drawing.width || base.height !== drawing.height || base.dark !== darkPaper
+      || base.strokes.length !== count || !base.strokes.every((stroke, i) => stroke === drawing.strokes[i])) {
+      const buffer = base?.canvas ?? document.createElement('canvas');
+      buffer.width = layer.width; buffer.height = layer.height;
+      const strokes = drawing.strokes.slice(0, count), context = buffer.getContext('2d')!;
+      context.scale(layer.width / drawing.width, layer.height / drawing.height);
+      drawInk(context, { ...drawing, strokes }, darkPaper);
+      base = { canvas: buffer, strokes, width: drawing.width, height: drawing.height, dark: darkPaper };
+      inkBases.set(canvas, base);
+    }
+    ink.drawImage(base.canvas, 0, 0);
+    ink.scale(layer.width / drawing.width, layer.height / drawing.height);
+    drawInk(ink, { ...drawing, strokes: drawing.strokes.slice(-1) }, darkPaper);
+  } else {
+    ink.scale(layer.width / drawing.width, layer.height / drawing.height); drawInk(ink, drawing, darkPaper);
+  }
   ctx.drawImage(layer, 0, 0, drawing.width, drawing.height);
 }
 

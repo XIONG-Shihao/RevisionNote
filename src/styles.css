@@ -206,3 +206,6 @@ svg { flex-shrink: 0; }
 .note-page .tiptap h3 { font-size:calc(var(--note-base-font-size,16px) * 1.133333); }
 .note-zoom-indicator { font-size:calc(10px * var(--app-font-scale, 1)); padding:3px 8px; border-radius:4px; color:#a39478; font-variant-numeric:tabular-nums; }
 .note-zoom-indicator:hover { background:#f3eedf; }
+
+/* Reserve photo space until nearby attachments load; outlines remeasure on decode. */
+.image-attachment-placeholder { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; width:min(640px,100%); aspect-ratio:4 / 3; max-height:480px; background:transparent; border:0; color:var(--muted); }

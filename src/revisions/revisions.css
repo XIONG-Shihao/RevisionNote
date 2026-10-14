@@ -67,3 +67,6 @@
 .completion-time { display:flex; gap:6px; align-items:center; margin:6px 0; }
 .completion-time select { flex:1; min-width:0; width:auto; }
 .completion-time span { color:#8b7b5a; }
+
+/* Keep every section accessible while deferring layout/paint of offscreen cards. */
+.revision-card { content-visibility:auto; contain-intrinsic-size:auto 95px; }

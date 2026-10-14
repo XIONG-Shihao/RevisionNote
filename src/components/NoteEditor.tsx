@@ -1,4 +1,4 @@
-import { t, useI18n, getLocale, wordCount } from '../i18n';
+import { t, useI18n, getLocale } from '../i18n';
 import { useEffect, useRef, useState, useCallback, useMemo, type CSSProperties } from 'react';
 import { EditorContent, useEditor, type Editor, type JSONContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
@@ -17,6 +17,7 @@ import type { Note } from '../types';
 import { RevisionOutlines } from '../revisions/RevisionOutlines';
 import { storage } from '../storage';
 import { NoteLinks, type LinkTarget } from './NoteLinks';
+import { NoteWordCounter } from '../wordCount';
 import { sectionsOf } from '../revisions/model';
 
 const ListStyle = Extension.create({
@@ -46,7 +47,8 @@ interface Props {
 export function NoteEditor({ note, zoom, now, readOnly, disabled, markupActive, onChange, onReady, onFiles, onRecordingHost }: Props) {
   const locale = useI18n();
   const systemFont = useSystemNoteFont();
-  const words = useMemo(() => wordCount(note.text), [note.text, locale]);
+  const wordCounter = useRef(new NoteWordCounter());
+  const words = useMemo(() => wordCounter.current.count(note.text, locale), [note.text, locale]);
   const filesHandler = useRef(onFiles);
   filesHandler.current = onFiles;
   const editorRef = useRef<Editor | null>(null);
@@ -175,7 +177,7 @@ export function NoteEditor({ note, zoom, now, readOnly, disabled, markupActive, 
         {!readOnly && <div className="document-bottom-space" onClick={() => { if (!markupActive) editor?.commands.focus('end'); }} />}
       </div>
       <RevisionOutlines editor={editor} sections={sectionsOf(note.content)} now={now} zoom={zoom} paused={readOnly} />
-      {ink && <PageInkPreview drawing={ink} />}
+      {ink && <PageInkPreview drawing={ink} suspended={markupActive} />}
     </div>
   </div><div ref={onRecordingHost} className="note-recording-host" />{linkTarget && editor && <NoteLinks key={`${linkTarget.from}-${linkTarget.to}-${linkTarget.x}-${linkTarget.y}`} editor={editor} target={linkTarget} onClose={closeLink} />}<span className="note-word-count" title={t("{count} words", { count: words })}>{t("{count} words", { count: words })}</span></div>;
 }

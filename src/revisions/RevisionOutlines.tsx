@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/react';
 import { t, useI18n } from '../i18n';
-import { sectionTypes, sectionUrgency, type RevisionSection } from './model';
+import { sectionUrgency, type RevisionSection } from './model';
 import { completeContainers, outlineRuns, type OutlineBlock, type ContainerMembership } from './outline-runs';
 
 interface Box { key: string; id: string; name: string; state: 'today' | 'overdue'; x: number; y: number; width: number; height: number }
@@ -27,16 +27,15 @@ export function RevisionOutlines({ editor, sections, now, zoom, paused }: { edit
         .filter(([, item]) => item.state !== 'upcoming'));
       const blocks: OutlineBlock[] = [];
       const membership = new Map<Element, ContainerMembership>();
-      editor.state.doc.descendants((node, pos) => {
-        if (!sectionTypes.includes(node.type.name)) return;
-        const dom = editor.view.nodeDOM(pos);
-        if (!(dom instanceof HTMLElement)) return;
-        // Empty paragraphs have no revision content. Atoms such as images still do.
-        const ids = new Set<string>((node.textContent.trim() || node.isAtom ? node.attrs.revisionIds ?? [] : []).filter((id: string) => due.has(id)));
+      // Resolve each DOM block directly. Calling view.nodeDOM for every block
+      // repeatedly walks earlier siblings in ProseMirror's view tree.
+      for (const dom of bodyDom.querySelectorAll<HTMLElement>('[data-revision-block]')) {
+        const hasContent = dom.textContent?.trim() || dom.matches('.attachment-node,.drawing-node');
+        const ids = new Set<string>(hasContent ? (JSON.parse(dom.dataset.revisionBlock!) as string[]).filter(id => due.has(id)) : []);
         const index = blocks.length;
         blocks.push({ ids, rect: dom.getBoundingClientRect() });
-        membership.set(dom, { first:index, ids });
-      });
+        membership.set(dom, { first: index, ids });
+      }
       // When a complete list item, quote, or table belongs to a section, include its
       // padding and border too. Partial containers keep only their selected blocks.
       for (const [dom, container] of completeContainers(bodyDom, membership)) {
@@ -66,9 +65,15 @@ export function RevisionOutlines({ editor, sections, now, zoom, paused }: { edit
     measure();
     const resize = new ResizeObserver(schedule); resize.observe(page); resize.observe(bodyDom);
     resize.observe(page.querySelector('.note-page-content')!);
-    const mutations = new MutationObserver(schedule); mutations.observe(bodyDom, { childList: true, subtree: true, attributes: true, characterData: true });
-    editor.on('transaction', schedule); window.addEventListener('resize', schedule); bodyDom.addEventListener('load', schedule, true);
-    return () => { cancelAnimationFrame(frame); resize.disconnect(); mutations.disconnect(); editor.off('transaction', schedule); window.removeEventListener('resize', schedule); bodyDom.removeEventListener('load', schedule, true); };
+    const mutations = new MutationObserver(records => {
+      // Editor props reapply identical DOM attributes on cursor transactions.
+      // Only a real DOM change can alter the measured outline geometry.
+      if (records.some(record => record.type !== 'attributes' || record.oldValue !== (record.target as Element).getAttribute(record.attributeName!))) schedule();
+    });
+    mutations.observe(bodyDom, { childList: true, subtree: true, attributes: true, attributeOldValue: true, characterData: true });
+    const transaction = ({ transaction }: { transaction: import('@tiptap/pm/state').Transaction }) => { if (transaction.docChanged) schedule(); };
+    editor.on('transaction', transaction); window.addEventListener('resize', schedule); bodyDom.addEventListener('load', schedule, true);
+    return () => { cancelAnimationFrame(frame); resize.disconnect(); mutations.disconnect(); editor.off('transaction', transaction); window.removeEventListener('resize', schedule); bodyDom.removeEventListener('load', schedule, true); };
   }, [editor, sections, now, zoom, paused, locale]);
   return <div ref={layer} className="revision-outline-layer">{boxes.map(box => <div key={box.key} role="img" aria-label={t("Revision section {name}: {state}", { name: box.name, state: box.state === 'today' ? t("Due today") : t("Overdue") })} data-revision-section={box.id} data-revision-urgency={box.state} className={`revision-outline revision-${box.state}`} style={{ left: box.x, top: box.y, width: box.width, height: box.height }} />)}</div>;
 }

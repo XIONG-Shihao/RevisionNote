@@ -19,7 +19,7 @@ export function preparePageInk(editor: Editor): Drawing {
   const pageScale = pageRect.width / page.clientWidth;
   const width = Math.max(saved?.width ?? 1000, page.clientWidth);
   const shift = (width - (saved?.width ?? width)) / 2;
-  const drawing: Drawing = saved ? { ...saved, width, strokes: saved.strokes.map(stroke => ({ ...stroke, points: stroke.points.map(p => ({ ...p, x: p.x + shift })) })) } : { ...createDrawing(), width };
+  const drawing: Drawing = saved ? { ...saved, width, strokes: shift === 0 ? saved.strokes : saved.strokes.map(stroke => ({ ...stroke, points: stroke.points.map(p => ({ ...p, x: p.x + shift })) })) } : { ...createDrawing(), width };
   const migrated = new Set(drawing.legacyIds ?? []);
   const strokes = [...drawing.strokes];
   let height = drawing.height;
@@ -39,11 +39,11 @@ export function preparePageInk(editor: Editor): Drawing {
   return { ...drawing, strokes, height, legacyIds: [...migrated] };
 }
 
-export function PageInkPreview({ drawing }: { drawing: Drawing }) {
+export function PageInkPreview({ drawing, suspended = false }: { drawing: Drawing; suspended?: boolean }) {
   useI18n();
   return <div className="page-ink-preview" aria-hidden={drawing.strokes.length ? undefined : true}>
     <div className="page-ink-world" style={{ width: drawing.width, height: drawing.height }}>
-      <DrawingCanvas drawing={drawing} transparent role="img" aria-label={t("Drawing with {count} strokes", { count: drawing.strokes.filter(s => s.tool !== 'eraser').length })} style={{ width: drawing.width, height: drawing.height }} />
+      <DrawingCanvas drawing={drawing} suspended={suspended} transparent role="img" aria-label={t("Drawing with {count} strokes", { count: drawing.strokes.filter(s => s.tool !== 'eraser').length })} style={{ width: drawing.width, height: drawing.height }} />
     </div>
   </div>;
 }

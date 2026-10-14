@@ -47,9 +47,17 @@ fn protect_revision_dates(previous: &Value, next: &mut Value) -> Result<(), Stri
         return Ok(());
     };
     let sections = sections.as_array_mut().ok_or("Invalid revision sections")?;
-    let old = previous
+    let mut old = std::collections::HashMap::new();
+    if let Some(items) = previous
         .pointer("/attrs/revisionSections")
-        .and_then(Value::as_array);
+        .and_then(Value::as_array)
+    {
+        for item in items {
+            if let Some(id) = item["id"].as_str() {
+                old.entry(id).or_insert(item);
+            }
+        }
+    }
     let mut ids = std::collections::HashSet::new();
     for section in sections {
         let id = section
@@ -60,9 +68,7 @@ fn protect_revision_dates(previous: &Value, next: &mut Value) -> Result<(), Stri
         if !ids.insert(id.clone()) {
             return Err("Duplicate revision section ID".into());
         }
-        if let Some(saved) =
-            old.and_then(|items| items.iter().find(|item| item["id"].as_str() == Some(&id)))
-        {
+        if let Some(saved) = old.get(id.as_str()) {
             section["finishedAt"] = saved["finishedAt"].clone();
             section["createdAt"] = saved["createdAt"].clone();
         }
@@ -335,6 +341,46 @@ mod tests {
         assert!(reopened.update(&note).is_err());
         drop(reopened);
         std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn many_reordered_sections_keep_original_dates_and_reject_duplicates_atomically() {
+        let store = Store::open(Path::new(":memory:")).unwrap();
+        let mut note = store.create().unwrap();
+        let sections: Vec<Value> = (0..500).map(|i| json!({
+            "id":format!("section-{i}"), "name":format!("第 {i} 节"), "description":"",
+            "finishedAt":1000+i, "createdAt":2000+i, "intervals":[1,3,7,15,30], "reviewed":{}
+        })).collect();
+        note.content = json!({"type":"doc", "attrs":{"revisionSections":sections}, "content":[{"type":"paragraph"}]});
+        store.update(&note).unwrap();
+        let reordered = note.content["attrs"]["revisionSections"]
+            .as_array_mut()
+            .unwrap();
+        reordered.reverse();
+        for section in reordered.iter_mut() {
+            section["finishedAt"] = json!(9999);
+            section["createdAt"] = json!(9999);
+        }
+        store.update(&note).unwrap();
+        let saved = store.list().unwrap().remove(0);
+        for (index, section) in saved.content["attrs"]["revisionSections"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .enumerate()
+        {
+            assert_eq!(section["finishedAt"], 1499 - index);
+            assert_eq!(section["createdAt"], 2499 - index);
+        }
+        let sections = note.content["attrs"]["revisionSections"]
+            .as_array_mut()
+            .unwrap();
+        sections.push(sections[0].clone());
+        assert_eq!(
+            store.update(&note).unwrap_err(),
+            "Duplicate revision section ID"
+        );
+        assert_eq!(store.list().unwrap()[0].content, saved.content);
     }
 
     #[test]

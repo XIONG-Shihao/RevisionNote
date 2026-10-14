@@ -29,14 +29,15 @@ export function RevisionPanel({ notes, note, editor, view, disabled, onClose, on
   const [formError, setFormError] = useState('');
   const [focusId, setFocusId] = useState<string | null>(null);
   const [showUpcoming, setShowUpcoming] = useState(false);
-  const [, render] = useState(0);
+  const [selected, setSelected] = useState(0);
   const bookmark = useRef<SelectionBookmark | null>(null);
   useEffect(() => {
     if (!editor) return;
     const listener = ({ transaction }: { transaction: import('@tiptap/pm/state').Transaction }) => {
       if (bookmark.current) bookmark.current = bookmark.current.map(transaction.mapping);
-      render(value => value + 1);
+      if (transaction.docChanged || transaction.selectionSet) setSelected(selectedBlocks(editor.state.doc, editor.state.selection.from, editor.state.selection.to).length);
     };
+    setSelected(selectedBlocks(editor.state.doc, editor.state.selection.from, editor.state.selection.to).length);
     editor.on('transaction', listener);
     return () => { editor.off('transaction', listener); if (!editor.isDestroyed) focusSection(editor, null); };
   }, [editor]);
@@ -44,7 +45,6 @@ export function RevisionPanel({ notes, note, editor, view, disabled, onClose, on
   useEffect(() => { if (editor && focusId) focusSection(editor, focusId); }, [editor, focusId]);
   const jump = (id: string) => { setFocusId(id); if (editor) focusSection(editor, id); };
   const sections = note ? sectionsOf(note.content) : [];
-  const selected = editor ? selectedBlocks(editor.state.doc, editor.state.selection.from, editor.state.selection.to).length : 0;
   const canWrite = !!note && !note.deletedAt && !!editor && !disabled;
   const start = (section?: RevisionSection) => {
     bookmark.current = section ? null : editor!.state.selection.getBookmark();

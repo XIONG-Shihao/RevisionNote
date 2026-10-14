@@ -179,3 +179,5 @@ scripts/check-i18n.mjs         Translation and interpolation audit
 ```
 
 Framework references: [Tauri 2](https://v2.tauri.app/), [Tiptap](https://tiptap.dev/docs/editor/introduction).
+
+Large mixed-note performance measurements are in [artifacts/large-note-performance.md](artifacts/large-note-performance.md), with raw samples for the pre-indexing, indexed, and final builds. To reproduce a production frontend run, build and serve the desired revision, then run `node scripts/benchmark-large-note.mjs http://127.0.0.1:1431 after`. The benchmark creates disposable browser contexts with generated images/audio and never touches the desktop notes database. `PERF_RUNS` controls measured repetitions (default 5, plus one excluded warm-up); `PERF_ENGINES` selects Chromium/WebKit. Run builds and benchmarks sequentially to avoid CPU contention.

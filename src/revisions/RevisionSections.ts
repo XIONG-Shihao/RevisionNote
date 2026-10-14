@@ -14,7 +14,7 @@ export const RevisionSections = Extension.create({
       { types: sectionTypes, attributes: { revisionIds: {
         default: [],
         parseHTML: () => [], // Clipboard content cannot import foreign section IDs; JSON keeps native anchors.
-        renderHTML: attrs => attrs.revisionIds?.length ? { 'data-revision-ids': attrs.revisionIds.join(' ') } : {},
+        renderHTML: attrs => ({ 'data-revision-block': JSON.stringify(attrs.revisionIds ?? []), ...(attrs.revisionIds?.length ? { 'data-revision-ids': attrs.revisionIds.join(' ') } : {}) }),
       } } },
     ];
   },
@@ -23,12 +23,39 @@ export const RevisionSections = Extension.create({
       key: new PluginKey('revisionAnchors'),
       appendTransaction(transactions, oldState, newState) {
         if (!transactions.some(tr => tr.docChanged) || transactions.some(tr => tr.getMeta('revisionMetadata'))) return null;
+        // Marks and document attributes (including page ink) cannot split or join
+        // paragraph anchors. Avoid positional lookups across the whole document.
+        let changedRange = false;
+        for (const transaction of transactions) for (const map of transaction.mapping.maps) map.forEach(() => { changedRange = true; });
+        if (!changedRange) return null;
         const valid = new Set<string>(newState.doc.attrs.revisionSections.map((section: RevisionSection) => section.id));
         if (!valid.size) return null;
         const mapping = new Mapping();
         transactions.forEach(tr => mapping.appendMapping(tr.mapping));
         const tr = newState.tr;
-        oldState.doc.descendants((node, pos) => {
+        // Only old blocks touched by replacements can gain anchors through a
+        // split/join. Map step ranges back to the original document once, merge
+        // overlaps, and visit those ranges instead of every paragraph.
+        const inverse = mapping.invert();
+        const ranges: { from: number; to: number }[] = [];
+        mapping.maps.forEach((map, index) => {
+          const back = inverse.slice(mapping.maps.length - index);
+          map.forEach((from, to) => ranges.push({
+            from: Math.max(0, back.map(from, -1) - 1),
+            to: Math.min(oldState.doc.content.size, back.map(to, 1) + 1),
+          }));
+        });
+        ranges.sort((a, b) => a.from - b.from);
+        const merged: typeof ranges = [];
+        for (const range of ranges) {
+          const previous = merged[merged.length - 1];
+          if (previous && range.from <= previous.to) previous.to = Math.max(previous.to, range.to);
+          else merged.push({ ...range });
+        }
+        const visited = new Set<number>();
+        const carryAnchors = (node: PMNode, pos: number) => {
+          if (visited.has(pos)) return;
+          visited.add(pos);
           const ids = (node.attrs.revisionIds ?? []).filter((id: string) => valid.has(id));
           if (!ids.length || !node.content.size) return;
           const from = mapping.map(pos + 1, 1), to = mapping.map(pos + node.nodeSize - 1, -1);
@@ -40,7 +67,8 @@ export const RevisionSections = Extension.create({
             const joined = [...new Set<string>([...current.attrs.revisionIds, ...ids])];
             if (joined.length !== current.attrs.revisionIds.length) tr.setNodeMarkup(targetPos, undefined, { ...current.attrs, revisionIds: joined });
           });
-        });
+        };
+        for (const range of merged) oldState.doc.nodesBetween(range.from, range.to, carryAnchors);
         return tr.docChanged ? tr.setMeta('addToHistory', false) : null;
       },
     }), new Plugin<string | null>({
