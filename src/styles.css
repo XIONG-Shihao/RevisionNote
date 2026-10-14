@@ -197,8 +197,10 @@ svg { flex-shrink: 0; }
 @media (max-width: 820px) { :root { --sidebar-width: 220px; } .search-field { width: 125px; } .toolbar-pill { padding: 3px 4px; gap: 0; } .toolbar-pill .icon-button { width: 30px; } .toolbar-divider { margin: 0 2px; } .editor-toolbar { padding: 0 12px; } .note-card { padding: 13px 10px; } .document-scroll { padding: 0 28px; } .device-label { display: none; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; } }
 
-:lang(zh-CN) { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; }
-html:lang(zh-CN) .tiptap h1, html:lang(zh-CN) .tiptap h2, html:lang(zh-CN) .tiptap h3 { letter-spacing:0; }
+/* Localize the UI font at its root. A :lang() rule on every descendant
+   bypasses inheritance from the note's system font. Note
+   typography, including heading spacing, stays independent of UI language. */
+html:lang(zh-CN) { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; }
 html:lang(zh-CN) .section-count { letter-spacing:.03em; }
 
 .note-page .tiptap { font-size:var(--note-base-font-size,16px); font-family:var(--note-system-font,-apple-system,BlinkMacSystemFont,sans-serif); }
