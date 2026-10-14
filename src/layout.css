@@ -1,7 +1,7 @@
 /* UI text follows the same percentage as the note; note zoom also scales ink. */
 .app-shell { font-size:calc(16px * var(--app-font-scale, 1)); }
 .note-page { --app-font-scale:1; }
-.sidebar-resizer { position:absolute; left:calc(var(--sidebar-width) - 4px); top:calc(var(--window-strip-height) + 68px); bottom:0; width:8px; z-index:6; cursor:col-resize; touch-action:none; user-select:none; }
+.sidebar-resizer { position:absolute; left:calc(var(--sidebar-width) - 4px); top:calc(var(--window-strip-height) + var(--operation-row-height)); bottom:0; width:8px; z-index:6; cursor:col-resize; touch-action:none; user-select:none; }
 .sidebar-resizer:focus-visible { outline:none; }
 .sidebar-resizer::after { content:''; position:absolute; left:3px; width:2px; top:0; bottom:0; transition:background .15s; }
 .sidebar-resizer:hover::after, .sidebar-resizer.dragging::after, .sidebar-resizer:focus-visible::after { background:var(--accent); }
@@ -10,7 +10,6 @@
 .reminders-collection > span:first-of-type { min-width:0; overflow-wrap:anywhere; }
 .utility-badge { height:auto; min-height:14px; }
 .note-reading-controls { width:calc(74px * var(--app-font-scale, 1)); max-width:112px; }
-.editor-toolbar { grid-template-columns:auto auto minmax(0,auto) minmax(80px,1fr); }
 .toolbar-controls { min-width:0; }
 .toolbar-pill { overflow-x:auto; scrollbar-width:none; }
 .toolbar-pill::-webkit-scrollbar { display:none; }

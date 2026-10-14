@@ -54,30 +54,40 @@ test('language button shows only the target language and switching preserves con
   await expect(page.getByRole('button',{name:'Language',exact:true})).toHaveText('中');expect(await records(page)).toEqual(original);
 });
 
-test('compact window strip above the toolbar places count and zoom between New note and Text style, including narrow and macOS layouts',async({page},testInfo)=>{
+test('compact window strip above the toolbar centers the tools on the paper and places count and zoom before search, including narrow and macOS layouts',async({page},testInfo)=>{
   for(const width of [1280,1000,760]) {
     await page.setViewportSize({width,height:840});
     for(const mac of [false,true]) {
       await page.locator('.app-shell').evaluate((element,mac)=>element.classList.toggle('macos',mac),mac);
       const sidebar=(await page.locator('.sidebar-header').boundingBox())!, toolbar=(await page.locator('.editor-toolbar').boundingBox())!;
       expect(sidebar.y).toBe(30);expect(toolbar.y).toBe(30);
-      const strip=(await page.locator('.window-titlebar').boundingBox())!;expect(strip.y).toBe(0);expect(strip.height).toBe(30);expect(strip.width).toBe(width);expect(toolbar.height).toBe(sidebar.height);
+      const strip=(await page.locator('.window-titlebar').boundingBox())!;expect(strip.y).toBe(0);expect(strip.height).toBe(30);expect(strip.width).toBe(width);expect(sidebar.height).toBeCloseTo(41 + 27 * 2 / 3,1);
+      expect(await page.locator('.window-titlebar').evaluate(e=>getComputedStyle(e).borderBottomWidth)).toBe('0px');
       const fresh=(await page.getByRole('button',{name:'New note',exact:true}).boundingBox())!;
       const meta=(await page.locator('.note-reading-controls').boundingBox())!;
       const style=(await page.getByRole('button',{name:'Text style',exact:true}).boundingBox())!;
       const search=(await page.getByRole('searchbox',{name:'Search notes'}).boundingBox())!;
-      expect(meta.x).toBeGreaterThan(fresh.x+fresh.width);expect(style.x).toBeGreaterThan(meta.x+meta.width);
-      expect(search.x).toBeGreaterThan(style.x+style.width);expect(search.x+search.width).toBeLessThanOrEqual(width);
+      const pill=(await page.locator('.toolbar-pill').boundingBox())!, paper=(await page.locator('.document-scroll').boundingBox())!;
+      expect(pill.x+pill.width/2).toBeCloseTo(paper.x+paper.width/2,1);
+      const hide=(await page.getByRole('button',{name:'Hide sidebar'}).boundingBox())!;
+      expect(hide.y).toBeCloseTo(fresh.y,1);expect(hide.height).toBe(fresh.height);expect(hide.height).toBe(40);
+      expect((fresh.y-sidebar.y)).toBeCloseTo(13.5 * 2 / 3,1);
+      expect(meta.x+meta.width).toBeLessThan(search.x);expect(meta.y+meta.height/2).toBeCloseTo(search.y+search.height/2,1);
+      expect(search.x+search.width).toBeLessThanOrEqual(width);
+      if(Math.abs(meta.y-pill.y)<20)expect(pill.x+pill.width).toBeLessThan(meta.x);
       if(mac)expect((await page.getByRole('button',{name:'Hide sidebar'}).boundingBox())!.x).toBeLessThan(25);
       await expect(page.locator('.sidebar-heading')).toHaveText('Notes');await expect(page.locator('.sidebar-count')).toHaveText('1');
       await expect(page.locator('.document-footer')).toHaveCount(0);
       await page.getByRole('button',{name:'Text style',exact:true}).click();await expect(page.getByRole('menu',{name:'Formatting'})).toBeVisible();await page.keyboard.press('Escape');
       await page.getByRole('button',{name:'Hide sidebar'}).click();await expect(body(page)).toBeVisible();
       const show=(await page.getByRole('button',{name:'Show sidebar'}).boundingBox())!;const newCollapsed=(await page.getByRole('button',{name:'New note',exact:true}).boundingBox())!;
-      expect(newCollapsed.x).toBeGreaterThan(show.x+show.width);await page.getByRole('button',{name:'Show sidebar'}).click();
+      expect(newCollapsed.x).toBeGreaterThan(show.x+show.width);expect(show.height).toBe(newCollapsed.height);expect(show.y).toBeCloseTo(newCollapsed.y,1);
+      const collapsedPill=(await page.locator('.toolbar-pill').boundingBox())!, collapsedPaper=(await page.locator('.document-scroll').boundingBox())!;expect(collapsedPill.x+collapsedPill.width/2).toBeCloseTo(collapsedPaper.x+collapsedPaper.width/2,1);await page.getByRole('button',{name:'Show sidebar'}).click();
     }
   }
   await page.setViewportSize({width:1280,height:840});await page.locator('.app-shell').evaluate(e=>e.classList.remove('macos'));
+  await expect.poll(async()=>{const pill=(await page.locator('.toolbar-pill').boundingBox())!,paper=(await page.locator('.document-scroll').boundingBox())!;return Math.abs(pill.x+pill.width/2-paper.x-paper.width/2);}).toBeLessThan(1);
+  await expect.poll(async()=>{const pill=(await page.locator('.toolbar-pill').boundingBox())!,meta=(await page.locator('.note-reading-controls').boundingBox())!;return meta.x-pill.x-pill.width;}).toBeGreaterThan(5);
   await mkdir('artifacts',{recursive:true});await page.screenshot({path:`artifacts/compact-header-${testInfo.project.name}.png`,animations:'disabled'});
 });
 
@@ -104,4 +114,25 @@ test('reminders jump to the correct section across notes and when reopening the 
   await page.locator('.document-scroll').evaluate(e=>e.scrollTo({top:0}));
   await page.locator('.reminders-collection').click();await page.locator('.reminder-open').filter({hasText:'Long B target'}).click();await atTarget(page,'Long B');
   expect(await records(page)).toEqual(before);
+});
+
+test('toolbar stays centered on the visible paper through sidebar resizing and revision-panel changes',async({page})=>{
+  await page.setViewportSize({width:1440,height:900});const original=await records(page);
+  const assertCentered=async()=>{
+    await expect.poll(async()=>{
+      const tools=(await page.locator('.toolbar-pill').boundingBox())!,paper=(await page.locator('.document-scroll').boundingBox())!;
+      return Math.abs(tools.x+tools.width/2-paper.x-paper.width/2);
+    }).toBeLessThan(1);
+    const meta=(await page.locator('.note-reading-controls').boundingBox())!,search=(await page.locator('.search-field').boundingBox())!;
+    expect(meta.x+meta.width).toBeLessThan(search.x);
+  };
+  for(const key of ['End','Home']){
+    await page.getByRole('separator',{name:'Resize notes sidebar'}).focus();await page.keyboard.press(key);await assertCentered();
+    await page.getByRole('button',{name:'Revision sections',exact:true}).click();await assertCentered();
+    await page.getByRole('button',{name:'Close revision panel',exact:true}).click();await assertCentered();
+  }
+  await page.keyboard.press('Meta+=');await assertCentered();
+  await page.getByRole('button',{name:'Hide sidebar'}).click();await assertCentered();
+  await page.getByRole('button',{name:'Show sidebar'}).click();await assertCentered();
+  expect(await records(page)).toEqual(original);
 });

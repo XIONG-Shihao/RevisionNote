@@ -1,30 +1,34 @@
 /* A compact, full-width native window strip sits above the application toolbar. */
-.app-shell { --window-strip-height:30px; grid-template-rows:var(--window-strip-height) minmax(0,1fr); }
-.window-titlebar { grid-column:1 / -1; grid-row:1; position:relative; height:var(--window-strip-height); z-index:1; border-bottom:1px solid var(--line); background:var(--surface) !important; }
+.app-shell { --window-strip-height:30px; --operation-padding:calc(13.5px * 2 / 3); --operation-content-height:max(40px,calc(28px * var(--app-font-scale,1) + 6px)); --operation-row-height:calc(var(--operation-content-height) + var(--operation-padding) * 2 + 1px); grid-template-rows:var(--window-strip-height) minmax(0,1fr); }
+.window-titlebar { grid-column:1 / -1; grid-row:1; position:relative; height:var(--window-strip-height); z-index:1; border-bottom:0; background:var(--surface) !important; }
 .sidebar, .workspace { position:relative; grid-row:2; }
-.sidebar-header { position:relative; z-index:1; }
+.sidebar-header { position:relative; z-index:1; height:var(--operation-row-height); padding-top:var(--operation-padding); padding-bottom:var(--operation-padding); }
 .sidebar-heading { min-width:0; flex:1; }
 .sidebar-header h1 { margin:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .sidebar-count { flex-shrink:0; }
 .macos .sidebar-header { padding-left:15px; padding-right:16px; gap:9px; }
-.macos .sidebar-toggle { width:30px; }
-.editor-toolbar { grid-template-columns:auto auto auto minmax(90px,1fr); gap:14px; }
-.editor-toolbar .search-field { width:min(232px,100%); min-width:90px; }
-.note-reading-controls { width:74px; display:flex; flex-direction:column; align-items:flex-start; gap:2px; user-select:none; }
+.sidebar-header .sidebar-toggle, .show-sidebar { width:40px; height:40px; }
+.editor-toolbar { position:relative; display:grid; grid-template-columns:1fr auto; grid-template-rows:minmax(var(--operation-content-height),auto); column-gap:0; row-gap:0; height:auto; min-height:var(--operation-row-height); padding-top:var(--operation-padding); padding-bottom:var(--operation-padding); }
+.editor-toolbar .new-button { grid-row:1; grid-column:1; }
+.editor-toolbar .toolbar-controls { position:absolute; left:var(--toolbar-center,50%); top:calc((var(--operation-row-height) - 1px) / 2); transform:translate(-50%,-50%); width:max-content; max-width:var(--tools-max-width); }
+.toolbar-right { grid-row:1; grid-column:2; display:flex; align-items:center; justify-content:flex-end; gap:10px; width:max-content; max-width:var(--toolbar-right-max,100%); min-width:0; }
+.editor-toolbar.toolbar-wrapped .toolbar-right { grid-row:2; grid-column:1 / -1; justify-self:end; margin-top:8px; }
+.editor-toolbar .search-field { flex:1 1 auto; width:clamp(90px,19vw,232px); min-width:80px; }
+.note-reading-controls { flex-shrink:0; width:74px; display:flex; flex-direction:column; align-items:flex-start; gap:2px; user-select:none; }
 .note-word-count { display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:calc(10px * var(--app-font-scale, 1)); color:var(--secondary); line-height:1.4; font-variant-numeric:tabular-nums; }
 .note-reading-controls .note-zoom-indicator { padding:1px 5px; margin-left:-5px; line-height:1.4; color:var(--secondary); }
 .sidebar-collapsed .editor-toolbar { padding-left:65px; }
 .macos.sidebar-collapsed .editor-toolbar { padding-left:65px; }
-.show-sidebar { top:16px; }
+.show-sidebar { top:calc((var(--operation-row-height) - 41px) / 2); }
 .macos .show-sidebar { left:20px; }
 .section-disclosure { display:flex; align-items:center; justify-content:center; width:22px; height:24px; padding:0; flex-shrink:0; border-radius:4px; }
 .section-jump { flex:1; min-width:0; text-align:left; padding:2px 0; border-radius:3px; }
 .section-jump:hover, .section-disclosure:hover { color:var(--accent); }
-@media(max-width:1050px) { .editor-toolbar { gap:9px; } .note-reading-controls { width:64px; } }
+@media(max-width:1050px) { .toolbar-right { gap:8px; } .note-reading-controls { width:64px; } }
 @media(max-width:820px) {
-  .editor-toolbar { gap:6px; }
+  .toolbar-right { gap:6px; }
   .note-reading-controls { width:52px; }
   .note-word-count { font-size:calc(9px * var(--app-font-scale, 1)); }
-  .editor-toolbar .new-button { width:34px; height:34px; }
+  .editor-toolbar .search-field { width:125px; }
   .macos .sidebar-header { padding-left:15px; padding-right:12px; gap:7px; }
 }

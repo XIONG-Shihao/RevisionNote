@@ -1,5 +1,6 @@
 import { t, useI18n } from '../i18n';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useToolbarLayout } from './useToolbarLayout';
 import type { Editor } from '@tiptap/react';
 import { ALargeSmall, SquarePen, ListChecks, Table2, Paperclip, PenTool, Bold, Italic, Underline, Strikethrough, Highlighter, Check, ChevronDown, Trash2, Plus, Minus, Bell } from 'lucide-react';
 
@@ -29,6 +30,9 @@ export function Toolbar({ editor, disabled, readOnly, onNew, onAttach, onMarkup,
   const [color, setColor] = useState<string>(colors[0][1]);
   const [, render] = useState(0);
   const menuRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const rightRef = useRef<HTMLDivElement>(null);
+  const layout = useToolbarLayout(headerRef, menuRef, rightRef, editor);
   const unavailable = disabled || !editor || readOnly;
 
   useEffect(() => {
@@ -61,9 +65,8 @@ export function Toolbar({ editor, disabled, readOnly, onNew, onAttach, onMarkup,
       <span className="style-check">{active && <Check size={15} />}</span><span className="style-label">{marker}{label}</span>
     </button>;
 
-  return <header className="editor-toolbar" data-tauri-drag-region>
+  return <header ref={headerRef} className={`editor-toolbar ${layout.wrapped ? 'toolbar-wrapped' : ''}`} style={{ '--toolbar-center': layout.center ? `${layout.center}px` : '50%', '--tools-max-width': `${layout.width}px`, '--toolbar-right-max': `${layout.rightWidth}px` } as CSSProperties} data-tauri-drag-region>
     <button className="icon-button new-button" onClick={onNew} disabled={disabled} title={t("New note (⌘N / Ctrl+N)")} aria-label={t("New note")}><SquarePen size={22} strokeWidth={1.65} /></button>
-    {readingControls}
     <div className="toolbar-controls" ref={menuRef}>
       <div className="toolbar-pill">
         <button className={`icon-button style-trigger ${menu === 'style' ? 'active' : ''}`} aria-label={t("Text style")} aria-haspopup="menu" aria-expanded={menu === 'style'} disabled={unavailable} onMouseDown={event => event.preventDefault()} onClick={() => setMenu(menu === 'style' ? null : 'style')} title={t("Text style")}><ALargeSmall size={23} strokeWidth={1.6} /></button>
@@ -130,6 +133,6 @@ export function Toolbar({ editor, disabled, readOnly, onNew, onAttach, onMarkup,
         </>}
       </div>}
     </div>
-    {search}
+    <div ref={rightRef} className="toolbar-right">{readingControls}{search}</div>
   </header>;
 }
