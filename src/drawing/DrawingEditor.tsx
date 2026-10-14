@@ -1,6 +1,6 @@
 import { useDarkPaper, displayInkColor } from '../appearance';
 import { t, useI18n, errorText } from '../i18n';
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import type { Editor } from '@tiptap/react';
 import { Undo2, Redo2, Download, X, Trash2, Copy, Move, LoaderCircle, RotateCcw, Ruler, TextCursorInput } from 'lucide-react';
@@ -26,7 +26,7 @@ interface Props {
 type Gesture = {
   kind: 'draw' | 'erase' | 'lasso' | 'move' | 'resize' | 'endpoint' | 'ruler-move' | 'ruler-rotate';
   start: Point; base: Drawing; stroke?: Stroke; points?: Point[];
-  bounds?: Bounds; handle?: string; endpoint?: number; ids?: string[];
+  bounds?: Bounds; handle?: string; endpoint?: number; ids?: ReadonlySet<string>;
   ruler?: { x: number; y: number; angle: number };
 };
 const defaults: Record<InkTool, { width: number; opacity: number }> = {
@@ -64,8 +64,9 @@ export function DrawingEditor({ editor, drawingId, draft, page, initial, readOnl
   const [revision, setRevision] = useState(0);
   const { image, loading: imageLoading, error: imageError } = useDrawingImage(initial.background);
   const current = tool === 'lasso' ? settings[lastBrush] : settings[tool];
-  const selectedStrokes = drawing.strokes.filter(s => selected.includes(s.id));
-  const bounds = selectionBounds(selectedStrokes);
+  const selectedIds = useMemo(() => new Set(selected), [selected]);
+  const selectedStrokes = useMemo(() => selectedIds.size ? drawing.strokes.filter(s => selectedIds.has(s.id)) : [], [drawing.strokes, selectedIds]);
+  const bounds = useMemo(() => selectionBounds(selectedStrokes), [selectedStrokes]);
   const selectedText = selectedStrokes.length === 1 && selectedStrokes[0].tool === 'text' ? selectedStrokes[0] : null;
   const selectedLine = selectedStrokes.length === 1 && ['line', 'arrow'].includes(selectedStrokes[0].tool) ? selectedStrokes[0] : null;
   const canResize = selectedStrokes.length > 0 && selectedStrokes.every(stroke => isShape(stroke.tool));
@@ -119,10 +120,10 @@ export function DrawingEditor({ editor, drawingId, draft, page, initial, readOnl
       chooseColor(pixel[3] ? `#${[pixel[0], pixel[1], pixel[2]].map(value => value.toString(16).padStart(2, '0')).join('')}` : '#ffffff'); setPickingColor(false); return;
     }
     if (tool === 'lasso') {
-      if (bounds && inBounds(p, bounds, 8)) gesture.current = { kind: 'move', start: p, base, ids: selected };
+      if (bounds && inBounds(p, bounds, 8)) gesture.current = { kind: 'move', start: p, base, ids: selectedIds };
       else {
         const hit = [...base.strokes].reverse().find(stroke => hitsSelection(stroke, p));
-        if (hit) { setSelected([hit.id]); gesture.current = { kind: 'move', start: p, base, ids: [hit.id] }; }
+        if (hit) { setSelected([hit.id]); gesture.current = { kind: 'move', start: p, base, ids: new Set([hit.id]) }; }
         else { gesture.current = { kind: 'lasso', start: p, base, points: [p] }; setSelected([]); setLasso([p]); }
       }
     } else if (tool === 'eraser' && eraserMode === 'object') {
@@ -148,7 +149,7 @@ export function DrawingEditor({ editor, drawingId, draft, page, initial, readOnl
     } else if (active.kind === 'ruler-rotate') {
       setRuler({ ...active.ruler!, angle: Math.round(Math.atan2(p.y - active.ruler!.y, p.x - active.ruler!.x) * 180 / Math.PI) });
     } else if (active.kind === 'move') {
-      preview({ ...active.base, strokes: active.base.strokes.map(s => (active.ids ?? selected).includes(s.id) ? translated(s, p.x - active.start.x, p.y - active.start.y) : s) });
+      preview({ ...active.base, strokes: active.base.strokes.map(s => (active.ids ?? selectedIds).has(s.id) ? translated(s, p.x - active.start.x, p.y - active.start.y) : s) });
     } else if (active.kind === 'endpoint') {
       const stroke = active.stroke!, endpoint = active.endpoint!, other = stroke.points[1 - endpoint];
       const next = event.shiftKey ? constrain(other, p, false) : p;
@@ -164,7 +165,7 @@ export function DrawingEditor({ editor, drawingId, draft, page, initial, readOnl
       }
       const x = handle.includes('left') ? box.x + box.width - width : box.x;
       const y = handle.includes('top') ? box.y + box.height - height : box.y;
-      preview({ ...active.base, strokes: active.base.strokes.map(s => selected.includes(s.id) ? { ...s, points: s.points.map(point => ({ ...point, x: x + (point.x - box.x) * width / box.width, y: y + (point.y - box.y) * height / box.height })) } : s) });
+      preview({ ...active.base, strokes: active.base.strokes.map(s => (active.ids ?? selectedIds).has(s.id) ? { ...s, points: s.points.map(point => ({ ...point, x: x + (point.x - box.x) * width / box.width, y: y + (point.y - box.y) * height / box.height })) } : s) });
     } else if (active.kind === 'erase') {
       const next = drawingRef.current;
       // Sample the eraser path so fast movements cannot skip thin strokes.
@@ -205,16 +206,16 @@ export function DrawingEditor({ editor, drawingId, draft, page, initial, readOnl
   const deleteSelection = () => {
     if (!drawable || !selected.length) return;
     finish();
-    commit({ ...drawingRef.current, strokes: drawingRef.current.strokes.filter(s => !selected.includes(s.id)) });
+    commit({ ...drawingRef.current, strokes: drawingRef.current.strokes.filter(s => !selectedIds.has(s.id)) });
     setSelected([]); setMenu(null); frame.current?.focus({ preventScroll: true });
   };
   const duplicateSelection = () => {
-    const copies = drawingRef.current.strokes.filter(s => selected.includes(s.id)).map(s => ({ ...translated(s, 24, 24), id: crypto.randomUUID() }));
+    const copies = drawingRef.current.strokes.filter(s => selectedIds.has(s.id)).map(s => ({ ...translated(s, 24, 24), id: crypto.randomUUID() }));
     commit({ ...drawingRef.current, strokes: [...drawingRef.current.strokes, ...copies] }); setSelected(copies.map(s => s.id));
   };
   const chooseColor = (next: string) => {
     setColor(next);
-    if (selected.length) commit({ ...drawingRef.current, strokes: drawingRef.current.strokes.map(s => selected.includes(s.id) ? { ...s, color: next } : s) });
+    if (selected.length) commit({ ...drawingRef.current, strokes: drawingRef.current.strokes.map(s => selectedIds.has(s.id) ? { ...s, color: next } : s) });
   };
   const chooseTool = (next: Tool) => {
     finish(); commit(drawingRef.current);
@@ -223,7 +224,7 @@ export function DrawingEditor({ editor, drawingId, draft, page, initial, readOnl
   };
   const changeOpacity = (opacity: number) => {
     setSettings(previous => ({ ...previous, [lastBrush]: { ...previous[lastBrush], opacity }, ...(tool !== 'lasso' ? { [tool]: { ...previous[tool], opacity } } : {}) }));
-    if (selected.length) commit({ ...drawingRef.current, strokes: drawingRef.current.strokes.map(s => selected.includes(s.id) ? { ...s, opacity } : s) });
+    if (selected.length) commit({ ...drawingRef.current, strokes: drawingRef.current.strokes.map(s => selectedIds.has(s.id) ? { ...s, opacity } : s) });
   };
   const addText = () => {
     finish(); setWriting(false); pageBase();
@@ -255,7 +256,7 @@ export function DrawingEditor({ editor, drawingId, draft, page, initial, readOnl
     return point({ clientX: viewport.left + viewport.width / 2, clientY: viewport.top + Math.max(80, (viewport.height - 90) / 2), pressure: 1 });
   }
   const changeTextStyle = (style: Partial<TextStyle>) => {
-    commit({ ...drawingRef.current, strokes: drawingRef.current.strokes.map(s => selected.includes(s.id) && s.tool === 'text' ? { ...s, textStyle: { ...defaultTextStyle, ...s.textStyle, ...style } } : s) });
+    commit({ ...drawingRef.current, strokes: drawingRef.current.strokes.map(s => selectedIds.has(s.id) && s.tool === 'text' ? { ...s, textStyle: { ...defaultTextStyle, ...s.textStyle, ...style } } : s) });
   };
 
   const exportPng = async () => {
@@ -287,7 +288,7 @@ export function DrawingEditor({ editor, drawingId, draft, page, initial, readOnl
         const step = event.shiftKey ? 10 : 1;
         const dx = event.key === 'ArrowLeft' ? -step : event.key === 'ArrowRight' ? step : 0;
         const dy = event.key === 'ArrowUp' ? -step : event.key === 'ArrowDown' ? step : 0;
-        commit({ ...drawingRef.current, strokes: drawingRef.current.strokes.map(s => selected.includes(s.id) ? translated(s, dx, dy) : s) });
+        commit({ ...drawingRef.current, strokes: drawingRef.current.strokes.map(s => selectedIds.has(s.id) ? translated(s, dx, dy) : s) });
       }
     }
   };
@@ -333,7 +334,7 @@ export function DrawingEditor({ editor, drawingId, draft, page, initial, readOnl
   const startResize = (event: ReactPointerEvent<HTMLButtonElement>, handle: string, endpoint?: number) => {
     if (!drawable || !bounds) return;
     event.stopPropagation(); event.preventDefault(); frame.current!.focus(); frame.current!.setPointerCapture(event.pointerId); setMenu(null);
-    gesture.current = { kind: endpoint === undefined ? 'resize' : 'endpoint', start: point(event), base: drawingRef.current, bounds, handle, endpoint, stroke: selectedLine ?? undefined };
+    gesture.current = { kind: endpoint === undefined ? 'resize' : 'endpoint', start: point(event), base: drawingRef.current, bounds, handle, endpoint, ids: selectedIds, stroke: selectedLine ?? undefined };
   };
 
   const inkSurface = (

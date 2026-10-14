@@ -65,21 +65,30 @@ export function outline(stroke: Stroke): Point[] {
 
 export function strokeBounds(stroke: Stroke): Bounds {
   const points = outline(stroke);
-  const minX = Math.min(...points.map(p => p.x)), minY = Math.min(...points.map(p => p.y));
+  if (!points.length) return { x:0, y:0, width:0, height:0 };
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const point of points) {
+    minX = Math.min(minX, point.x); minY = Math.min(minY, point.y);
+    maxX = Math.max(maxX, point.x); maxY = Math.max(maxY, point.y);
+  }
   if (stroke.tool === 'text') {
     const width = Math.max(30, (stroke.text?.length ?? 4) * stroke.width * .62);
     const align = stroke.textStyle?.align ?? 'left';
     return { x: minX - (align === 'center' ? width / 2 : align === 'right' ? width : 0), y: minY - stroke.width, width, height: stroke.width * 1.3 };
   }
   const pad = stroke.width / 2 + 3;
-  return { x: minX - pad, y: minY - pad, width: Math.max(...points.map(p => p.x)) - minX + pad * 2, height: Math.max(...points.map(p => p.y)) - minY + pad * 2 };
+  return { x: minX - pad, y: minY - pad, width: maxX - minX + pad * 2, height: maxY - minY + pad * 2 };
 }
 
 export function selectionBounds(strokes: Stroke[]): Bounds | null {
-  if (!strokes.length) return null;
-  const boxes = strokes.map(strokeBounds);
-  const x = Math.min(...boxes.map(b => b.x)), y = Math.min(...boxes.map(b => b.y));
-  return { x, y, width: Math.max(...boxes.map(b => b.x + b.width)) - x, height: Math.max(...boxes.map(b => b.y + b.height)) - y };
+  let x = Infinity, y = Infinity, right = -Infinity, bottom = -Infinity;
+  for (const stroke of strokes) {
+    if (!stroke.points.length) continue;
+    const box = strokeBounds(stroke);
+    x = Math.min(x, box.x); y = Math.min(y, box.y);
+    right = Math.max(right, box.x + box.width); bottom = Math.max(bottom, box.y + box.height);
+  }
+  return x === Infinity ? null : { x, y, width:right - x, height:bottom - y };
 }
 
 export const inBounds = (p: Point, b: Bounds, pad = 0) => p.x >= b.x - pad && p.x <= b.x + b.width + pad && p.y >= b.y - pad && p.y <= b.y + b.height + pad;
@@ -143,7 +152,7 @@ export class DrawingHistory {
   future: Drawing[] = [];
   constructor(public present: Drawing) {}
   commit(next: Drawing): boolean {
-    if (JSON.stringify(next) === JSON.stringify(this.present)) return false;
+    if (next === this.present || JSON.stringify(next) === JSON.stringify(this.present)) return false;
     this.past = [...this.past.slice(-74), this.present];
     this.present = next; this.future = [];
     return true;

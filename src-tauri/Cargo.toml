@@ -22,3 +22,8 @@ uuid = { version = "1", features = ["v4"] }
 mime_guess = "2"
 tauri-plugin-dialog = "2"
 
+# Stripping compiler helpers can create dylibs rejected by macOS 27's loader
+# (rust-lang/rust#157750). This affects build tools, not app optimization.
+[profile.release.build-override]
+strip = "none"
+

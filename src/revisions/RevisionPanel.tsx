@@ -5,7 +5,7 @@ import type { SelectionBookmark } from '@tiptap/pm/state';
 import { Bell, BookmarkPlus, Check, ChevronRight, Clock3, Pencil, Trash2, X } from 'lucide-react';
 import type { Note } from '../types';
 import { createSection, focusSection, selectedBlocks } from './RevisionSections';
-import { DEFAULT_INTERVALS, displayDate, dueAt, hasLinkedContent, localInput, parseIntervals, reminders, reminderUrgency, sectionUrgency, sectionsOf, type RevisionSection } from './model';
+import { DEFAULT_INTERVALS, displayDate, dueAt, contentSectionIds, localInput, parseIntervals, reminders, reminderUrgency, sectionUrgency, sectionsOf, type RevisionSection } from './model';
 import { CompletionInput } from './CompletionInput';
 
 interface Props {
@@ -74,7 +74,10 @@ export function RevisionPanel({ notes, note, editor, view, disabled, onClose, on
     if (complete) reviewed[String(days)] = Date.now(); else delete reviewed[String(days)];
     onSave(target.id, sectionsOf(target.content).map(item => item.id === section.id ? { ...item, reviewed } : item));
   };
-  const pending = useMemo(() => view === 'reminders' ? reminders(notes) : [], [notes, view]);
+  const timeZone = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone, [now]);
+  const pending = useMemo(() => view === 'reminders' ? reminders(notes) : [], [notes, view, timeZone]);
+  const contentIndex = useMemo(() => new Map((view === 'sections' ? note ? [note] : [] : notes.filter(item => !item.deletedAt))
+    .map(item => [item.id, contentSectionIds(item.content)])), [view, note, notes]);
   const overdue = pending.filter(item => reminderUrgency(item.due, now) === 'overdue');
   const completeSection = (target: Note, section: RevisionSection) => {
     const reviewed = { ...section.reviewed };
@@ -98,7 +101,7 @@ export function RevisionPanel({ notes, note, editor, view, disabled, onClose, on
         </form>}
         <div className="section-count">{countText("{count} SECTION", "{count} SECTIONS", sections.length)}</div>
         {sections.map(section => {
-          const hasContent = hasLinkedContent(note!.content, section.id);
+          const hasContent = contentIndex.get(note!.id)?.has(section.id);
           const expanded = focusId === section.id;
           const urgency = sectionUrgency(section, now);
           return <article className={`revision-card ${expanded ? 'is-focused' : ''}`} key={section.id} aria-label={t("Section: {name}", { name: section.name })} onClick={event => { if (!(event.target as HTMLElement).closest('button,input,textarea,a')) jump(section.id); }}>
@@ -123,7 +126,7 @@ export function RevisionPanel({ notes, note, editor, view, disabled, onClose, on
         <div className="reminder-filter"><button aria-pressed={!showUpcoming} onClick={() => setShowUpcoming(false)}>{t("Overdue")}</button><button aria-pressed={showUpcoming} onClick={() => setShowUpcoming(true)}>{t("All scheduled")}</button></div>
         {list.map(({ note: target, section, days, due: date }) => <article className="revision-card reminder-card" key={`${target.id}-${section.id}-${days}`}>
           <button className="reminder-open" onClick={() => { onOpen(target.id); setFocusId(section.id); if (target.id === note?.id && editor) focusSection(editor, section.id); }}><strong className={sectionUrgency(section, now) !== 'upcoming' ? `revision-${sectionUrgency(section, now)}` : ''}>{section.name}</strong><span>{target.title}</span></button>
-          {!hasLinkedContent(target.content, section.id) && <span className="content-removed">{t("Content removed")}</span>}
+          {!contentIndex.get(target.id)?.has(section.id) && <span className="content-removed">{t("Content removed")}</span>}
           <div className="reminder-when"><span className={reminderUrgency(date, now) !== 'upcoming' ? `is-due revision-${reminderUrgency(date, now)}` : ''}>{t("{days}-day review", { days })} · {reminderUrgency(date, now) === 'overdue' ? t("Overdue") : reminderUrgency(date, now) === 'today' ? t("Due today") : t("Upcoming")}</span><time>{displayDate(date)}</time></div>
           <button className="review-complete" disabled={disabled} onClick={() => review(target, section, days, true)}><Check size={14} />{t("Mark reviewed")}</button>
         </article>)}

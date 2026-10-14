@@ -1,19 +1,34 @@
 import { test, expect } from '@playwright/test';
 import type { JSONContent } from '@tiptap/core';
-import { hasLinkedContent, sectionUrgency, type RevisionSection } from '../src/revisions/model';
+import { contentSectionIds, sectionUrgency, type RevisionSection } from '../src/revisions/model';
 import { groupNotes } from '../src/dates';
 import type { Note } from '../src/types';
+
+const hasContent = (content: JSONContent, id: string) => contentSectionIds(content).has(id);
 
 test('section presence distinguishes removed text from nested text and non-text content', () => {
   const paragraph = (text: string, ids: string[] = ['section']): JSONContent => ({ type: 'paragraph', attrs: { revisionIds: ids }, content: [{ type: 'text', text }] });
   const doc = (...content: JSONContent[]): JSONContent => ({ type: 'doc', content });
-  expect(hasLinkedContent(doc(paragraph('')), 'section')).toBe(false);
-  expect(hasLinkedContent(doc(paragraph(' \n\t')), 'section')).toBe(false);
-  expect(hasLinkedContent(doc(paragraph('Unrelated content', [])), 'section')).toBe(false);
-  expect(hasLinkedContent(doc({ type: 'table', content: [{ type: 'tableRow', content: [{ type: 'tableCell', content: [paragraph('可复习的内容')] }] }] }), 'section')).toBe(true);
-  expect(hasLinkedContent(doc({ type: 'attachment', attrs: { name: 'lecture.m4a', revisionIds: ['section'] } }), 'section')).toBe(true);
-  expect(hasLinkedContent(doc({ type: 'drawing', attrs: { revisionIds: ['section'] } }), 'section')).toBe(true);
-  expect(hasLinkedContent(doc({ type: 'drawing', attrs: { revisionIds: ['other'] } }), 'section')).toBe(false);
+  expect(hasContent(doc(paragraph('')), 'section')).toBe(false);
+  expect(hasContent(doc(paragraph(' \n\t')), 'section')).toBe(false);
+  expect(hasContent(doc(paragraph('Unrelated content', [])), 'section')).toBe(false);
+  expect(hasContent(doc({ type: 'table', content: [{ type: 'tableRow', content: [{ type: 'tableCell', content: [paragraph('可复习的内容')] }] }] }), 'section')).toBe(true);
+  expect(hasContent(doc({ type: 'attachment', attrs: { name: 'lecture.m4a', revisionIds: ['section'] } }), 'section')).toBe(true);
+  expect(hasContent(doc({ type: 'drawing', attrs: { revisionIds: ['section'] } }), 'section')).toBe(true);
+  expect(hasContent(doc({ type: 'drawing', attrs: { revisionIds: ['other'] } }), 'section')).toBe(false);
+});
+
+test('content indexing visits all blocks once and records every overlapping section', () => {
+  let visits = 0;
+  const content: JSONContent = { type:'doc', content:Array.from({ length:4000 }, (_, i) => ({
+    type:'paragraph', attrs:{ revisionIds:[String(i), 'shared'] },
+    get content() { visits++; return [{ type:'text',text:'学习内容' }]; },
+  })) };
+  const index = contentSectionIds(content);
+  expect(visits).toBe(4000);
+  expect(index.size).toBe(4001);
+  expect(index.has('shared')).toBe(true);
+  expect(index.has('3999')).toBe(true);
 });
 
 test('urgency uses the earliest unfinished review even when intervals are unsorted', () => {

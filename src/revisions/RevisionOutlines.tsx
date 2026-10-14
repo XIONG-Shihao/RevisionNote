@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/react';
 import { t, useI18n } from '../i18n';
 import { sectionTypes, sectionUrgency, type RevisionSection } from './model';
+import { completeContainers, outlineRuns, type OutlineBlock, type ContainerMembership } from './outline-runs';
 
 interface Box { key: string; id: string; name: string; state: 'today' | 'overdue'; x: number; y: number; width: number; height: number }
 
@@ -22,37 +23,44 @@ export function RevisionOutlines({ editor, sections, now, zoom, paused }: { edit
       const pageRect = page.getBoundingClientRect(), bodyRect = bodyDom.getBoundingClientRect();
       const scale = pageRect.width / page.clientWidth;
       if (!Number.isFinite(scale) || scale <= 0) return;
-      const blocks: { ids: string[]; rect: DOMRect; dom: HTMLElement }[] = [];
+      const due = new Map(sections.map(section => [section.id, { section, state: sectionUrgency(section, now) }] as const)
+        .filter(([, item]) => item.state !== 'upcoming'));
+      const blocks: OutlineBlock[] = [];
+      const membership = new Map<Element, ContainerMembership>();
       editor.state.doc.descendants((node, pos) => {
         if (!sectionTypes.includes(node.type.name)) return;
         const dom = editor.view.nodeDOM(pos);
         if (!(dom instanceof HTMLElement)) return;
         // Empty paragraphs have no revision content. Atoms such as images still do.
-        blocks.push({ dom, ids: node.textContent.trim() || node.isAtom ? node.attrs.revisionIds ?? [] : [], rect: dom.getBoundingClientRect() });
+        const ids = new Set<string>((node.textContent.trim() || node.isAtom ? node.attrs.revisionIds ?? [] : []).filter((id: string) => due.has(id)));
+        const index = blocks.length;
+        blocks.push({ ids, rect: dom.getBoundingClientRect() });
+        membership.set(dom, { first:index, ids });
       });
       // When a complete list item, quote, or table belongs to a section, include its
       // padding and border too. Partial containers keep only their selected blocks.
-      const containers = [...bodyDom.querySelectorAll<HTMLElement>('li,blockquote,table,.tableWrapper')].map(dom => {
-        const inside = blocks.filter(block => dom.contains(block.dom));
-        return { dom, rect: dom.getBoundingClientRect(), ids: inside.length ? inside[0].ids.filter(id => inside.every(block => block.ids.includes(id))) : [] };
-      });
-      const next: Box[] = [];
-      for (const section of sections) {
-        const state = sectionUrgency(section, now);
-        if (state === 'upcoming') continue;
-        let run: typeof blocks = [], index = 0;
-        const finish = () => {
-          if (!run.length) return;
-          const rects = [...run.map(block => block.rect), ...containers.filter(container => container.ids.includes(section.id) && run.some(block => container.dom.contains(block.dom))).map(container => container.rect)];
-          const top = Math.min(...rects.map(rect => rect.top)), bottom = Math.max(...rects.map(rect => rect.bottom));
-          const left = Math.min(bodyRect.left, ...rects.map(rect => rect.left)), right = Math.max(bodyRect.right, ...rects.map(rect => rect.right));
-          next.push({ key: `${section.id}-${index++}`, id: section.id, name: section.name, state, x: (left - pageRect.left) / scale - 8, y: (top - pageRect.top) / scale - 6, width: (right - left) / scale + 16, height: (bottom - top) / scale + 12 });
-          run = [];
-        };
-        for (const block of blocks) { if (block.ids.includes(section.id)) run.push(block); else finish(); }
-        finish();
+      for (const [dom, container] of completeContainers(bodyDom, membership)) {
+        const rect = dom.getBoundingClientRect();
+        const extras = blocks[container.first].containers ??= new Map();
+        for (const id of container.ids) {
+          const rects = extras.get(id);
+          if (rects) rects.push(rect); else extras.set(id, [rect]);
+        }
       }
-      setBoxes(previous => JSON.stringify(previous) === JSON.stringify(next) ? previous : next);
+      const runs = outlineRuns(blocks);
+      const next: Box[] = [];
+      for (const { section, state } of due.values()) {
+        if (state === 'upcoming') continue;
+        (runs.get(section.id) ?? []).forEach((run, index) => {
+          const left = Math.min(bodyRect.left, run.left), right = Math.max(bodyRect.right, run.right);
+          next.push({ key: `${section.id}-${index}`, id: section.id, name: section.name, state, x: (left - pageRect.left) / scale - 8, y: (run.top - pageRect.top) / scale - 6, width: (right - left) / scale + 16, height: (run.bottom - run.top) / scale + 12 });
+        });
+      }
+      setBoxes(previous => previous.length === next.length && previous.every((box, i) => {
+        const other = next[i];
+        return box.key === other.key && box.name === other.name && box.state === other.state
+          && box.x === other.x && box.y === other.y && box.width === other.width && box.height === other.height;
+      }) ? previous : next);
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(measure); };
     measure();

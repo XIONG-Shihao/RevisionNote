@@ -14,7 +14,11 @@ export const DAY = 86_400_000;
 export const DEFAULT_INTERVALS = [1, 3, 7, 15, 30];
 export const sectionTypes = ['paragraph', 'heading', 'codeBlock', 'attachment', 'drawing'];
 export const sectionsOf = (content: JSONContent): RevisionSection[] => content.attrs?.revisionSections ?? [];
-export const dueAt = (section: RevisionSection, days: number) => section.finishedAt + days * DAY;
+export const dueAt = (section: RevisionSection, days: number) => {
+  const date = new Date(section.finishedAt);
+  date.setDate(date.getDate() + days);
+  return date.getTime();
+};
 export type RevisionUrgency = 'upcoming' | 'today' | 'overdue';
 export function reminderUrgency(due: number, now: number): RevisionUrgency {
   const dayStart = (time: number) => { const date = new Date(time); date.setHours(0, 0, 0, 0); return date.getTime(); };
@@ -34,14 +38,19 @@ export function revisionSummary(note: Note, now: number) {
   }
   return result;
 }
-export function hasLinkedContent(content: JSONContent, id: string): boolean {
-  const nonempty = (node: JSONContent): boolean => !!node.text?.trim()
-    || node.type === 'drawing'
-    || (node.type === 'attachment' && !!(node.attrs?.name ?? 'Attachment').trim())
-    || !!node.content?.some(nonempty);
-  const visit = (node: JSONContent): boolean => (node.attrs?.revisionIds?.includes(id) && nonempty(node))
-    || !!node.content?.some(visit);
-  return visit(content);
+// Visit each node once, rather than rescanning the document for each section
+// (and again for each of that section's reminder cards).
+export function contentSectionIds(content: JSONContent): Set<string> {
+  const ids = new Set<string>();
+  const visit = (node: JSONContent): boolean => {
+    let nonempty = !!node.text?.trim() || node.type === 'drawing'
+      || (node.type === 'attachment' && !!(node.attrs?.name ?? 'Attachment').trim());
+    for (const child of node.content ?? []) nonempty = visit(child) || nonempty;
+    if (nonempty) for (const id of node.attrs?.revisionIds ?? []) ids.add(id);
+    return nonempty;
+  };
+  visit(content);
+  return ids;
 }
 export function reminders(notes: Note[]) {
   return notes.filter(note => !note.deletedAt).flatMap(note => sectionsOf(note.content).flatMap(section =>

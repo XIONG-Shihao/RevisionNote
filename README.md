@@ -72,6 +72,8 @@ The note card shows a yellow dot when it has sections due today, or a red dot if
 
 Section metadata and paragraph identifiers are saved atomically inside the note's rich-text JSON. Both the Rust/SQLite store and browser preview protect already-saved first completion dates from being overwritten by later edits. There is no destructive database migration.
 
+Reminder intervals advance by local calendar days, preserving the completion time across daylight-saving changes. The global schedule refreshes when the system timezone changes and the app regains focus.
+
 ## Attachments and sharing
 
 The paperclip opens **Choose Photo or Video**, **Record Audio**, and **Attach File**. On macOS 13+, the media option opens the system Photos library picker. The file option opens the native file picker. Browser previews use a filtered file chooser. Audio recording uses the native macOS audio interface in the desktop app (browser MediaRecorder in previews), requests microphone permission only when Start recording is pressed, supports stopping, listening back, and recording again, and stores the result as an ordinary audio attachment. Closing the recorder releases the microphone. Photos, videos, and audio remain local attachments; the 20 MB attachment limit also applies to imported media and recordings.
