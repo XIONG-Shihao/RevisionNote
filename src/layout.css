@@ -9,7 +9,6 @@
 .sidebar-utility-row { grid-template-columns:minmax(max-content,1fr) repeat(3,minmax(0,1fr)); }
 .reminders-collection > span:first-of-type { min-width:0; overflow-wrap:anywhere; }
 .utility-badge { height:auto; min-height:14px; }
-.note-reading-controls { width:calc(74px * var(--app-font-scale, 1)); max-width:112px; }
 .toolbar-controls { min-width:0; }
 .toolbar-pill { overflow-x:auto; scrollbar-width:none; }
 .toolbar-pill::-webkit-scrollbar { display:none; }
@@ -22,7 +21,7 @@
 .mac-font-controls button, .mac-font-controls select { height:auto; min-height:32px; padding-top:4px; padding-bottom:4px; }
 .mac-text-mini-toolbar button { width:auto; min-width:34px; height:auto; min-height:31px; }
 .mac-color-slider { grid-template-columns:1fr minmax(49px,max-content); }
-@media(max-width:1050px) { .note-reading-controls { width:calc(64px * var(--app-font-scale, 1)); } }
-@media(max-width:820px) { .note-reading-controls { width:calc(52px * var(--app-font-scale, 1)); max-width:82px; } }
 .sidebar-utility-row .utility-button > svg { width:calc(19px * var(--app-font-scale, 1)); height:calc(19px * var(--app-font-scale, 1)); }
 .sidebar-utility-row { gap:clamp(2px,calc(14px - 6px * var(--app-font-scale, 1)),8px); }
+
+.note-surface { display:flex; flex:1; min-width:0; min-height:0; position:relative; }

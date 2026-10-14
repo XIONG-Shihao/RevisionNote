@@ -54,7 +54,7 @@ test('language button shows only the target language and switching preserves con
   await expect(page.getByRole('button',{name:'Language',exact:true})).toHaveText('中');expect(await records(page)).toEqual(original);
 });
 
-test('compact window strip above the toolbar centers the tools on the paper and places count and zoom before search, including narrow and macOS layouts',async({page},testInfo)=>{
+test('compact window strip above the toolbar centers the tools on the paper and keeps a transparent word count at the bottom right, including narrow and macOS layouts',async({page},testInfo)=>{
   for(const width of [1280,1000,760]) {
     await page.setViewportSize({width,height:840});
     for(const mac of [false,true]) {
@@ -62,19 +62,19 @@ test('compact window strip above the toolbar centers the tools on the paper and 
       const sidebar=(await page.locator('.sidebar-header').boundingBox())!, toolbar=(await page.locator('.editor-toolbar').boundingBox())!;
       expect(sidebar.y).toBe(30);expect(toolbar.y).toBe(30);
       const strip=(await page.locator('.window-titlebar').boundingBox())!;expect(strip.y).toBe(0);expect(strip.height).toBe(30);expect(strip.width).toBe(width);expect(sidebar.height).toBeCloseTo(41 + 27 * 2 / 3,1);
-      expect(await page.locator('.window-titlebar').evaluate(e=>getComputedStyle(e).borderBottomWidth)).toBe('0px');
+      expect(await page.locator('.window-titlebar').evaluate(e=>getComputedStyle(e).borderBottomWidth)).toBe('1px');
       const fresh=(await page.getByRole('button',{name:'New note',exact:true}).boundingBox())!;
-      const meta=(await page.locator('.note-reading-controls').boundingBox())!;
-      const style=(await page.getByRole('button',{name:'Text style',exact:true}).boundingBox())!;
       const search=(await page.getByRole('searchbox',{name:'Search notes'}).boundingBox())!;
       const pill=(await page.locator('.toolbar-pill').boundingBox())!, paper=(await page.locator('.document-scroll').boundingBox())!;
       expect(pill.x+pill.width/2).toBeCloseTo(paper.x+paper.width/2,1);
       const hide=(await page.getByRole('button',{name:'Hide sidebar'}).boundingBox())!;
       expect(hide.y).toBeCloseTo(fresh.y,1);expect(hide.height).toBe(fresh.height);expect(hide.height).toBe(40);
       expect((fresh.y-sidebar.y)).toBeCloseTo(13.5 * 2 / 3,1);
-      expect(meta.x+meta.width).toBeLessThan(search.x);expect(meta.y+meta.height/2).toBeCloseTo(search.y+search.height/2,1);
       expect(search.x+search.width).toBeLessThanOrEqual(width);
-      if(Math.abs(meta.y-pill.y)<20)expect(pill.x+pill.width).toBeLessThan(meta.x);
+      const count=(await page.locator('.note-word-count').boundingBox())!;
+      expect(paper.x+paper.width-count.x-count.width).toBeCloseTo(18,0);expect(paper.y+paper.height-count.y-count.height).toBeCloseTo(12,0);
+      expect(await page.locator('.note-word-count').evaluate(e=>getComputedStyle(e).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+      await expect(page.locator('.editor-toolbar .note-word-count, .note-zoom-indicator')).toHaveCount(0);
       if(mac)expect((await page.getByRole('button',{name:'Hide sidebar'}).boundingBox())!.x).toBeLessThan(25);
       await expect(page.locator('.sidebar-heading')).toHaveText('Notes');await expect(page.locator('.sidebar-count')).toHaveText('1');
       await expect(page.locator('.document-footer')).toHaveCount(0);
@@ -87,7 +87,7 @@ test('compact window strip above the toolbar centers the tools on the paper and 
   }
   await page.setViewportSize({width:1280,height:840});await page.locator('.app-shell').evaluate(e=>e.classList.remove('macos'));
   await expect.poll(async()=>{const pill=(await page.locator('.toolbar-pill').boundingBox())!,paper=(await page.locator('.document-scroll').boundingBox())!;return Math.abs(pill.x+pill.width/2-paper.x-paper.width/2);}).toBeLessThan(1);
-  await expect.poll(async()=>{const pill=(await page.locator('.toolbar-pill').boundingBox())!,meta=(await page.locator('.note-reading-controls').boundingBox())!;return meta.x-pill.x-pill.width;}).toBeGreaterThan(5);
+  await expect.poll(async()=>{const pill=(await page.locator('.toolbar-pill').boundingBox())!,search=(await page.locator('.search-field').boundingBox())!;return search.x-pill.x-pill.width;}).toBeGreaterThan(5);
   await mkdir('artifacts',{recursive:true});await page.screenshot({path:`artifacts/compact-header-${testInfo.project.name}.png`,animations:'disabled'});
 });
 
@@ -123,8 +123,8 @@ test('toolbar stays centered on the visible paper through sidebar resizing and r
       const tools=(await page.locator('.toolbar-pill').boundingBox())!,paper=(await page.locator('.document-scroll').boundingBox())!;
       return Math.abs(tools.x+tools.width/2-paper.x-paper.width/2);
     }).toBeLessThan(1);
-    const meta=(await page.locator('.note-reading-controls').boundingBox())!,search=(await page.locator('.search-field').boundingBox())!;
-    expect(meta.x+meta.width).toBeLessThan(search.x);
+    const count=(await page.locator('.note-word-count').boundingBox())!,paper=(await page.locator('.document-scroll').boundingBox())!;
+    expect(paper.x+paper.width-count.x-count.width).toBeCloseTo(18,0);
   };
   for(const key of ['End','Home']){
     await page.getByRole('separator',{name:'Resize notes sidebar'}).focus();await page.keyboard.press(key);await assertCentered();
@@ -135,4 +135,20 @@ test('toolbar stays centered on the visible paper through sidebar resizing and r
   await page.getByRole('button',{name:'Hide sidebar'}).click();await assertCentered();
   await page.getByRole('button',{name:'Show sidebar'}).click();await assertCentered();
   expect(await records(page)).toEqual(original);
+});
+
+test('transparent word count updates while typing and remains at the bottom right when scrolling',async({page})=>{
+  await page.getByRole('button',{name:'New note',exact:true}).click();await body(page).fill('one two three');
+  const count=page.locator('.note-word-count');await expect(count).toHaveText('3 words');
+  await body(page).press('End');await body(page).press('Enter');await page.keyboard.insertText(Array(80).fill('line').join('\n'));
+  await expect(count).toHaveText('83 words');
+  const position=async()=>{
+    const text=(await count.boundingBox())!,paper=(await page.locator('.document-scroll').boundingBox())!;
+    expect(paper.x+paper.width-text.x-text.width).toBeCloseTo(18,0);expect(paper.y+paper.height-text.y-text.height).toBeCloseTo(12,0);
+    expect(await count.evaluate(e=>getComputedStyle(e).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+    expect(await count.evaluate(e=>{const r=e.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===e;})).toBe(false);
+  };
+  await page.locator('.document-scroll').evaluate(e=>e.scrollTop=0);await position();
+  await page.locator('.document-scroll').evaluate(e=>e.scrollTop=100000);await expect.poll(()=>page.locator('.document-scroll').evaluate(e=>e.scrollTop)).toBeGreaterThan(1000);await position();
+  await page.getByRole('button',{name:'Switch to dark mode'}).click();await position();
 });

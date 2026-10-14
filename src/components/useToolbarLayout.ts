@@ -11,7 +11,6 @@ export function useToolbarLayout(header: RefObject<HTMLElement | null>, tools: R
     const paper = workspace.querySelector('.document-scroll');
     const pill = tools.current.querySelector<HTMLElement>('.toolbar-pill')!;
     const fresh = element.querySelector<HTMLElement>('.new-button')!;
-    const reading = right.current.querySelector<HTMLElement>('.note-reading-controls')!;
     const search = right.current.querySelector<HTMLElement>('.search-field')!;
     const measure = () => {
       const frame = element.getBoundingClientRect();
@@ -22,14 +21,14 @@ export function useToolbarLayout(header: RefObject<HTMLElement | null>, tools: R
       const available = Math.max(40, 2 * Math.min(center - left - 8, frame.width - padding - center));
       const width = Math.min(pill.scrollWidth + 2, available);
       const rightAvailable = frame.width - padding - center - width / 2 - 8;
-      const rightMinimum = reading.getBoundingClientRect().width + parseFloat(getComputedStyle(right.current!).columnGap) + parseFloat(getComputedStyle(search).minWidth);
+      const rightMinimum = parseFloat(getComputedStyle(search).minWidth);
       const wrapped = rightMinimum > rightAvailable;
       const rightWidth = wrapped ? frame.width - padding * 2 : rightAvailable;
       const next = { center: Math.round(center * 100) / 100, width: Math.round(width * 100) / 100, rightWidth: Math.round(rightWidth * 100) / 100, wrapped };
       setLayout(previous => previous.center === next.center && previous.width === next.width && previous.rightWidth === next.rightWidth && previous.wrapped === next.wrapped ? previous : next);
     };
     const observer = new ResizeObserver(measure);
-    [element, pill, right.current, fresh, paper, reading, search].forEach(target => { if (target) observer.observe(target); });
+    [element, pill, right.current, fresh, paper, search].forEach(target => { if (target) observer.observe(target); });
     measure();
     return () => observer.disconnect();
   }, [header, tools, right, editor]);

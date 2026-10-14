@@ -17,14 +17,13 @@ interface Props {
   onRevisions: () => void;
   revisionsActive: boolean;
   revisionCounts: { today: number; overdue: number };
-  readingControls: ReactNode;
 }
 
 const colors = [
   ['Yellow', '#f5d96b'], ['Green', '#b3d9a8'], ['Blue', '#a9cfee'], ['Purple', '#d6b1ea'], ['Pink', '#f1b4ca'],
 ] as const;
 
-export function Toolbar({ editor, disabled, readOnly, onNew, onAttach, onMarkup, markupActive, hasInk, search, onRevisions, revisionsActive, revisionCounts, readingControls }: Props) {
+export function Toolbar({ editor, disabled, readOnly, onNew, onAttach, onMarkup, markupActive, hasInk, search, onRevisions, revisionsActive, revisionCounts }: Props) {
   useI18n();
   const [menu, setMenu] = useState<'style' | 'table' | null>(null);
   const [color, setColor] = useState<string>(colors[0][1]);
@@ -133,6 +132,6 @@ export function Toolbar({ editor, disabled, readOnly, onNew, onAttach, onMarkup,
         </>}
       </div>}
     </div>
-    <div ref={rightRef} className="toolbar-right">{readingControls}{search}</div>
+    <div ref={rightRef} className="toolbar-right">{search}</div>
   </header>;
 }

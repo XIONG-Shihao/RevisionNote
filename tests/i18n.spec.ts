@@ -56,7 +56,7 @@ test('Chinese defaults, dates, placeholders and saved language choice; switching
   await noEnglishUI(page);
   await newNote(page, '用户内容 Original English text'); await saved(page);
   const original = await stored(page, '用户内容 Original English text');
-  await expect(page.locator('.note-reading-controls')).toContainText(/\d+ 字词/);
+  await expect(page.locator('.note-word-count')).toContainText(/\d+ 字词/);
   await page.getByRole('button', { name: '语言', exact: true }).click();
   await expect(page.getByRole('textbox', { name: 'Note body' })).toContainText('用户内容 Original English text');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');

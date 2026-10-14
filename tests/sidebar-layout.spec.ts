@@ -47,7 +47,7 @@ test('large and small app fonts keep controls reachable at the sidebar limits', 
   const separator=page.getByRole('separator',{name:'调整笔记侧栏宽度'});
   await page.setViewportSize({width:760,height:840}); await separator.focus(); await page.keyboard.press('Home');
   for (let i=0;i<15;i++) await page.keyboard.press('Meta+=');
-  await expect(page.locator('.note-zoom-indicator')).toHaveText('250%');
+  await expect(page.locator('.app-shell')).toHaveAttribute('data-app-zoom','250');
   for(const selector of ['.sidebar-header h1','.language-button','.search-field input']) {
     expect(await page.locator(selector).evaluate(e=>parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThan(25);
   }
@@ -56,7 +56,7 @@ test('large and small app fonts keep controls reachable at the sidebar limits', 
   await page.getByRole('button',{name:'文字样式',exact:true}).click(); await expect(page.getByRole('menu',{name:'格式'})).toBeVisible(); await page.keyboard.press('Escape');
   await page.screenshot({path:`artifacts/app-zoom-large-${testInfo.project.name}.png`,animations:'disabled'});
   await page.keyboard.press('Meta+0'); for(let i=0;i<5;i++)await page.keyboard.press('Meta+-');
-  await expect(page.locator('.note-zoom-indicator')).toHaveText('50%');
+  await expect(page.locator('.app-shell')).toHaveAttribute('data-app-zoom','50');
   expect(await page.locator('.language-button').evaluate(e=>parseFloat(getComputedStyle(e).fontSize))).toBe(9);
   await page.setViewportSize({width:1280,height:840});await page.keyboard.press('Meta+0'); await separator.focus();await page.keyboard.press('ArrowRight');
   await page.screenshot({path:`artifacts/sidebar-layout-${testInfo.project.name}.png`,animations:'disabled'});

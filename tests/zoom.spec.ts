@@ -31,10 +31,10 @@ test('keyboard zoom shows percentages, scales typography throughout the app, res
   const original = await stored(page);
   const title = body(page).locator('h1'), baseline = (await title.boundingBox())!;
   const toolbar = await page.locator('.editor-toolbar').boundingBox();
-  const ui = ['.sidebar-header h1','.note-card strong','.note-preview','.language-button','.note-word-count','.note-zoom-indicator','.search-field input'];
+  const ui = ['.sidebar-header h1','.note-card strong','.note-preview','.language-button','.note-word-count','.search-field input'];
   const sizes = await Promise.all(ui.map(selector => page.locator(selector).first().evaluate(e => parseFloat(getComputedStyle(e).fontSize))));
   await body(page).click(); await page.keyboard.press('ControlOrMeta+=');
-  await expect(page.getByRole('button', { name: '应用缩放', exact: true })).toHaveText('110%');
+  await expect(page.locator('.note-zoom-indicator')).toHaveCount(0);
   await expect(page.locator('.toast')).toHaveText('缩放 110%');
   await expect.poll(async () => (await title.boundingBox())!.height / baseline.height).toBeCloseTo(1.1, 1);
   expect(await page.locator('.editor-toolbar').boundingBox()).toEqual(toolbar);
@@ -48,7 +48,7 @@ test('keyboard zoom shows percentages, scales typography throughout the app, res
   await page.keyboard.press('ControlOrMeta+Shift+='); await page.keyboard.press('ControlOrMeta+=');
   await expect(page.locator('.note-page')).toHaveAttribute('data-zoom', '130');
   await page.keyboard.press('ControlOrMeta+-');
-  await expect(page.getByRole('button', { name: '应用缩放' })).toHaveText('120%');
+  await expect(page.locator('.toast')).toHaveText('缩放 120%');
   expect(await stored(page)).toEqual(original);
   await page.reload(); await expect(page.locator('.note-page')).toHaveAttribute('data-zoom', '120');
   await page.keyboard.press('ControlOrMeta+0'); await expect(page.locator('.toast')).toHaveText('缩放 100%');
@@ -97,6 +97,20 @@ test('100% respects the system font and uses logical pixels rather than double-s
   expect(await retina.evaluate(() => window.devicePixelRatio)).toBe(2);
   const retinaBase = await retina.locator('.note-page').getAttribute('data-system-font-size');
   expect(retinaBase).toBe(base);
-  await expect(retina.getByRole('button', { name: '应用缩放' })).toHaveText('100%');
+  await expect(retina.locator('.app-shell')).toHaveAttribute('data-app-zoom', '100');
+  await expect(retina.locator('.note-zoom-indicator, .toast')).toHaveCount(0);
   await context.close();
+});
+
+// No permanent percentage is shown, including on reset/limit keys that do not change zoom.
+test('zoom percentage appears only for actual changes and disappears after a brief delay', async ({ page }) => {
+  await page.clock.install(); await expect(page.locator('.toast')).toHaveCount(0);
+  await page.keyboard.press('Meta+0'); await expect(page.locator('.toast')).toHaveCount(0);
+  await page.keyboard.press('Meta+='); await expect(page.locator('.toast')).toHaveText('缩放 110%');
+  await page.clock.fastForward(3600); await expect(page.locator('.toast')).toHaveCount(0);
+  await page.reload(); await expect(page.locator('.app-shell')).toHaveAttribute('data-app-zoom','110');
+  await expect(page.locator('.toast, .note-zoom-indicator')).toHaveCount(0);
+  await page.keyboard.press('Meta+0'); await expect(page.locator('.toast')).toHaveText('缩放 100%');
+  await page.clock.fastForward(3600); await expect(page.locator('.toast')).toHaveCount(0);
+  await page.keyboard.press('Meta+0'); await expect(page.locator('.toast')).toHaveCount(0);
 });

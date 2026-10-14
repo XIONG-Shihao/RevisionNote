@@ -1,4 +1,4 @@
-import { t, useI18n, getLocale } from '../i18n';
+import { t, useI18n, getLocale, wordCount } from '../i18n';
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { EditorContent, useEditor, type Editor, type JSONContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
@@ -106,7 +106,7 @@ export function NoteEditor({ note, zoom, now, readOnly, disabled, markupActive, 
   }, [editor, onReady]);
 
   const ink = note.content.attrs?.pageInk as Drawing | null;
-  return <div className={`document-scroll ${markupActive ? 'markup-open' : ''}`}>
+  return <div className="note-surface"><div className={`document-scroll ${markupActive ? 'markup-open' : ''}`}>
     <div className="note-page" data-zoom={zoom} data-system-font-size={systemFont.size} style={{ zoom: zoom / 100, '--note-base-font-size': systemFont.size, '--note-system-font': systemFont.family, '--saved-ink-height': `${ink?.height ?? 0}px` } as CSSProperties}>
       <div className="note-page-content">
         <div className="note-date">{new Date(note.updatedAt).toLocaleString(getLocale(), { month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })}</div>
@@ -117,5 +117,5 @@ export function NoteEditor({ note, zoom, now, readOnly, disabled, markupActive, 
       <RevisionOutlines editor={editor} sections={sectionsOf(note.content)} now={now} zoom={zoom} paused={readOnly} />
       {ink && <PageInkPreview drawing={ink} />}
     </div>
-  </div>;
+  </div><span className="note-word-count" title={t("{count} words", { count: wordCount(note.text) })}>{t("{count} words", { count: wordCount(note.text) })}</span></div>;
 }

@@ -1,4 +1,4 @@
-import { t, useI18n, countText, errorText, wordCount } from './i18n';
+import { t, useI18n, countText, errorText } from './i18n';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { Editor, JSONContent } from '@tiptap/react';
 import { invoke } from '@tauri-apps/api/core';
@@ -41,6 +41,7 @@ export default function App() {
   const adjustZoom = useCallback((change: number | 'reset') => {
     markupFlush.current?.(); dismissNoteMenu();
     const value = change === 'reset' ? 100 : Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoomRef.current + change));
+    if (value === zoomRef.current) return;
     zoomRef.current = value; setZoom(value); saveZoom(value);
     setToast({ key: "Zoom {count}%", count: value });
   }, []);
@@ -372,7 +373,7 @@ export default function App() {
     {!collapsed && <SidebarResizer width={sidebar.width} min={sidebar.min} max={sidebar.max} onResize={sidebar.setWidth} onReset={sidebar.reset} onStart={() => { markupFlush.current?.(); dismissNoteMenu(); }} />}
     <main className="workspace">
       {collapsed && <button className="icon-button show-sidebar" aria-label={t("Show sidebar")} onClick={() => setCollapsed(false)}><PanelLeft size={22} strokeWidth={1.6} /></button>}
-      <Toolbar editor={editor} disabled={busy || attaching || loading || !!loadError} readOnly={trash} markupActive={!!markup} hasInk={!!selected?.content.attrs?.pageInk} onNew={() => void createNote()} onAttach={() => void chooseAttachments()} onMarkup={startMarkup} onRevisions={() => { closeDrawing(); setRevisionView(view => view === 'sections' ? null : 'sections'); }} revisionsActive={revisionView === 'sections'} revisionCounts={selectedRevisionCounts} readingControls={<div className="note-reading-controls"><span className="note-word-count" title={t("{count} words", { count: selected ? wordCount(selected.text) : 0 })}>{t("{count} words", { count: selected ? wordCount(selected.text) : 0 })}</span><button className="note-zoom-indicator" aria-label={t("App zoom")} title={t("Reset app zoom (⌘0 / Ctrl+0)")} onClick={() => adjustZoom('reset')}>{zoom}%</button></div>} search={searchControl} />
+      <Toolbar editor={editor} disabled={busy || attaching || loading || !!loadError} readOnly={trash} markupActive={!!markup} hasInk={!!selected?.content.attrs?.pageInk} onNew={() => void createNote()} onAttach={() => void chooseAttachments()} onMarkup={startMarkup} onRevisions={() => { closeDrawing(); setRevisionView(view => view === 'sections' ? null : 'sections'); }} revisionsActive={revisionView === 'sections'} revisionCounts={selectedRevisionCounts} search={searchControl} />
       <div className="editor-with-revisions">
       {loadError ? <div className="workspace-empty"><AlertCircle size={32} /><h2>{t("Couldn’t open your notes")}</h2><p>{errorText(loadError)}</p><button className="primary-button" onClick={() => void load()}>{t("Try again")}</button></div> : selected ? <NoteEditor key={`${selected.id}-${trash}`} note={selected} zoom={zoom} now={now} readOnly={trash} disabled={busy} markupActive={!!markup} onChange={onChange} onReady={onReady} onFiles={(files, editor) => { closeDrawing(); void handleFiles(files, editor); }} /> : <div className="workspace-empty">
         {loading ? <LoaderCircle size={28} className="spin" /> : <><div className="empty-note-icon"><SquarePen size={36} strokeWidth={1.2} /></div><h2>{search ? t("No notes found") : trash ? t("Nothing to recover") : t("Room for a new thought")}</h2><p>{search ? t("No notes match “{query}”.", { query: search }) : trash ? t("Your deleted notes will stay here until you restore them.") : t("Start a note. See where it takes you.")}</p>{!trash && !search && <button className="primary-button" onClick={() => void createNote()}>{t("Create a note")} <span>⌘ N</span></button>}</>}
