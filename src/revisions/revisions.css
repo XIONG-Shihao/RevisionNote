@@ -27,8 +27,8 @@
 .section-description { font-size:calc(11px * var(--app-font-scale, 1)); color:#776e5c; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; margin:15px 0 8px; }
 .section-schedule { border-top:1px solid #eee7d8; margin-top:12px; padding-top:6px; }
 .review-row { display:flex; align-items:center; gap:8px; padding:8px 0; }
-.review-row input { accent-color:#b88c35; width:14px; height:14px; }
-.review-row > span { display:flex; flex-direction:column; gap:4px; }
+.review-row input { accent-color:#b88c35; width:14px; height:14px; flex-shrink:0; }
+.review-row > span { display:flex; flex:1; min-width:0; flex-direction:column; gap:4px; }
 .review-row strong { display:flex; align-items:center; gap:7px; font-size:calc(11px * var(--app-font-scale, 1)); font-weight:500; }
 .review-row time, .reminder-when time { font-size:calc(9px * var(--app-font-scale, 1)); color:#a09783; }
 .due-label { font-size:calc(8px * var(--app-font-scale, 1)); background:#f5e7c4; color:#926920; border-radius:4px; padding:2px 5px; }

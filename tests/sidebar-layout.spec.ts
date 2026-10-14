@@ -26,6 +26,34 @@ test('four utility buttons align with the reminder row and language has icon-siz
   }
 });
 
+test('switching languages never shifts utility columns at either sidebar limit, including maximum zoom', async ({ page }) => {
+  const geometry = () => page.locator('.sidebar-utility-row').evaluate(root => {
+    const origin = root.getBoundingClientRect();
+    const round = (value: number) => Math.round(value * 1000) / 1000;
+    return Array.from(root.querySelectorAll('button')).map(element => {
+      const rect = element.getBoundingClientRect();
+      return { x: round(rect.x - origin.x), width: round(rect.width), height: round(rect.height) };
+    });
+  });
+  for (const width of [240, 440]) {
+    await page.getByRole('separator').focus(); await page.keyboard.press(width === 240 ? 'Home' : 'End');
+    await expect(page.getByRole('separator')).toHaveAttribute('aria-valuenow', String(width));
+    for (const zoom of [50,100,130,250]) {
+      await page.keyboard.press('Meta+0');
+      for (let value = 100; value !== zoom; value += zoom > 100 ? 10 : -10) await page.keyboard.press(zoom > 100 ? 'Meta+=' : 'Meta+-');
+      await expect(page.locator('.app-shell')).toHaveAttribute('data-app-zoom', String(zoom));
+      const chinese = await geometry();
+      await page.locator('.language-button').click();
+      await expect(page.locator('.language-button')).toHaveText('中');
+      expect(await geometry()).toEqual(chinese);
+      await page.locator('.language-button').click();
+      await expect(page.locator('.language-button')).toHaveText('EN');
+      expect(await geometry()).toEqual(chinese);
+      expect(await page.locator('.sidebar-utility-row').evaluate(root => root.scrollWidth <= root.clientWidth)).toBe(true);
+    }
+  }
+});
+
 test('dragging the divider respects limits, persists, adapts to window width and restores the preferred width', async ({ page }) => {
   const separator=page.getByRole('separator',{name:'调整笔记侧栏宽度'});
   const resize=async(x:number)=>{

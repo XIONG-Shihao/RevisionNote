@@ -37,7 +37,7 @@ export function SidebarAppearance({ theme, dark, trash, trashCount, disabled, on
       </button>)}
     </div>}
     <div className="sidebar-utility-row" role="group" aria-label={t("Sidebar controls")}>
-      <button className="utility-button language-button" aria-label={t("Language")} title={locale === 'zh-CN' ? t("Switch to English") : t("Switch to Chinese")} onClick={() => setLocale(locale === 'zh-CN' ? 'en' : 'zh-CN')}>{locale === 'zh-CN' ? 'EN' : '中'}</button>
+      <button className="utility-button language-button" aria-label={t("Language")} title={locale === 'zh-CN' ? t("Switch to English") : t("Switch to Chinese")} onClick={() => setLocale(locale === 'zh-CN' ? 'en' : 'zh-CN')}><span>{locale === 'zh-CN' ? 'EN' : '中'}</span></button>
       <button className={`utility-button ${trash ? 'active' : ''}`} aria-label={trash ? t("Back to Notes") : t("Recently Deleted")} title={trash ? t("Back to Notes") : t("Recently Deleted")} aria-pressed={trash} disabled={disabled} onClick={onTrash}><Trash2 size={18} />{!trash && trashCount > 0 && <span className="utility-badge">{trashCount}</span>}</button>
       <button ref={trigger} className={`utility-button paper-theme-button ${open ? 'active' : ''}`} aria-label={t("Paper theme")} title={t("Paper theme: {name}", { name: t(current.name) })} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(value => !value)}><Palette size={19} /></button>
       <button className="utility-button" aria-label={dark ? t("Switch to light mode") : t("Switch to dark mode")} title={dark ? t("Switch to light mode") : t("Switch to dark mode")} aria-pressed={dark} onClick={() => onDark(!dark)}>{dark ? <Sun size={19} /> : <Moon size={18} />}</button>

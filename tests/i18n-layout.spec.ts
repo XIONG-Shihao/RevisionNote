@@ -25,6 +25,108 @@ async function layout(page: Page) {
   });
 }
 
+async function chromeLayout(page: Page) {
+  return page.evaluate(() => {
+    const typography = Array.from(document.querySelectorAll('.sidebar :is(h1,h2,strong,span,button,time), .revision-panel :is(h2,h3,strong,span,button,time,p,input,textarea,select,label,small)')).map(element => {
+      const style = getComputedStyle(element);
+      return { tag: element.tagName, class: element.className, font: style.fontFamily, size: style.fontSize,
+        weight: style.fontWeight, spacing: style.letterSpacing, lineHeight: style.lineHeight,
+        // Horizontal auto margins absorb translated label widths by design.
+        padding: style.padding, verticalMargin: [style.marginTop, style.marginBottom], gap: style.gap };
+    });
+    const selectors = ['.sidebar', '.sidebar-header', '.sidebar-count', '.note-card', '.note-card strong', '.note-preview', '.note-preview > span',
+      '.sidebar-footer', '.sidebar-utility-row', '.utility-button', '.revision-panel', '.revision-heading', '.section-create', '.section-count',
+      '.section-title', '.section-jump', '.section-completed', '.section-description', '.section-disclosure', '.review-row input', '.review-row time',
+      '.review-complete', '.section-actions', '.reminder-filter', '.reminder-filter button', '.reminder-open strong', '.reminder-open > span'];
+    const boxes = selectors.flatMap(selector => Array.from(document.querySelectorAll(selector)).map(element => {
+      const parent = element.closest('.sidebar,.revision-panel')!.getBoundingClientRect(), box = element.getBoundingClientRect();
+      const round = (value: number) => Math.round(value * 1000) / 1000;
+      return { selector, x: round(box.x - parent.x), width: round(box.width), height: round(box.height) };
+    }));
+    const userText = Array.from(document.querySelectorAll('.note-card strong, .note-preview > span, .section-jump strong, .section-description, .reminder-open strong, .reminder-open > span')).map(element => {
+      const origin = element.getBoundingClientRect(), walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      const characters = [];
+      const round = (value: number) => Math.round(value * 1000) / 1000;
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        for (let offset = 0; offset < (node.textContent?.length ?? 0); offset++) {
+          const range = document.createRange(); range.setStart(node, offset); range.setEnd(node, offset + 1);
+          const rect = range.getBoundingClientRect();
+          characters.push([round(rect.x - origin.x), round(rect.y - origin.y), round(rect.width), round(rect.height)]);
+        }
+      }
+      return { text: element.textContent, characters };
+    });
+    const fields = Array.from(document.querySelectorAll('.section-form input, .section-form textarea, .section-form select')).map(element => {
+      const box = element.getBoundingClientRect(), form = element.closest('.section-form')!.getBoundingClientRect();
+      return { tag: element.tagName, x: box.x - form.x, width: box.width, height: box.height };
+    });
+    return { typography, boxes, userText, fields };
+  });
+}
+
+for (const zoom of [100, 130]) {
+  test(`sidebar, expanded sections, forms and global reminders keep typography and control geometry at ${zoom}%`, async ({ page }, testInfo) => {
+    await page.addInitScript(value => {
+      if (!localStorage.getItem('revision-notes-language')) localStorage.setItem('revision-notes-language', 'en');
+      localStorage.setItem('revision-notes-zoom', String(value));
+      localStorage.setItem('revision-notes-sidebar-width', '293');
+    }, zoom);
+    await page.goto('/'); await expect(documentBody(page)).toContainText('A little space for your thoughts');
+    await documentBody(page).evaluate(element => {
+      const editor = (element as HTMLElement & { editor: Editor }).editor;
+      const finishedAt = new Date('2026-10-01T12:24:00+08:00').getTime();
+      editor.commands.setContent({ type: 'doc', content: [
+        { type: 'heading', attrs: { level: 1 }, content: [{ type: 'text', text: '基础医学（一）：人体结构、细胞与组织 Anatomy' }] },
+        { type: 'paragraph', attrs: { revisionIds: ['layout'] }, content: [{ type: 'text', text: '中英文混排的学习笔记，正文预览 Preview 0123456789。' }] },
+      ] });
+      editor.commands.command(({ tr }) => {
+        tr.setDocAttribute('revisionSections', [
+          { id: 'layout', name: '基础医学（一）：人体结构、细胞与组织 Anatomy', description: '中文说明与 English description 保持相同的字距和换行。', finishedAt, createdAt: finishedAt, intervals: [1,3,7,15,30], reviewed: {} },
+        ]).setMeta('revisionMetadata', true);
+        return true;
+      });
+    });
+    await expect(page.locator('.app-shell')).toHaveAttribute('data-save-state', 'saved');
+    const content = await documentBody(page).evaluate(element => (element as HTMLElement & { editor: Editor }).editor.getJSON());
+    await documentBody(page).press('ControlOrMeta+a');
+    await page.getByRole('button', { name: 'Revision sections', exact: true }).click();
+    await page.locator('.section-disclosure').click();
+    await expect(page.locator('.section-description')).toBeVisible();
+    const compareLanguages = async (view: string, geometry = true) => {
+      const english = await chromeLayout(page);
+      await page.getByRole('button', { name: 'Language', exact: true }).click();
+      await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
+      const chinese = await chromeLayout(page);
+      await testInfo.attach(`${view}-locale-layout`, { contentType: 'application/json', body: JSON.stringify({ english, chinese }, null, 2) });
+      expect(chinese.typography).toEqual(english.typography);
+      expect(chinese.userText).toEqual(english.userText);
+      expect(chinese.fields).toEqual(english.fields);
+      if (geometry) expect(chinese.boxes).toEqual(english.boxes);
+      expect(await documentBody(page).evaluate(element => (element as HTMLElement & { editor: Editor }).editor.getJSON())).toEqual(content);
+      await page.getByRole('button', { name: '语言', exact: true }).click();
+      expect((await chromeLayout(page)).typography).toEqual(english.typography);
+    };
+    await compareLanguages('expanded-section');
+    await page.getByRole('button', { name: /^Edit section:/ }).click();
+    // Translated guidance can legitimately wrap to different numbers of lines.
+    // Form fonts and spacing must still agree, and every field keeps its width.
+    await compareLanguages('edit-form', false);
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await page.locator('.reminders-collection').click();
+    await compareLanguages('overdue');
+    await page.getByRole('button', { name: 'All scheduled', exact: true }).click();
+    await compareLanguages('scheduled');
+    await page.getByRole('button', { name: 'Language', exact: true }).click();
+    await page.reload(); await expect(documentBody(page)).toContainText('Anatomy');
+    await page.getByRole('button', { name: '复习分节', exact: true }).click();
+    const chinese = await chromeLayout(page);
+    await page.getByRole('button', { name: '语言', exact: true }).click();
+    const english = await chromeLayout(page);
+    expect(chinese).toEqual(english);
+  });
+}
+
 for (const zoom of [100, 130]) {
   test(`UI language preserves every note glyph and line wrap at ${zoom}% zoom, including after reload`, async ({ page }, testInfo) => {
     await page.addInitScript(value => {

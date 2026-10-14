@@ -24,7 +24,10 @@
 .sidebar-utility-row { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; padding:0 0 7px; }
 .utility-button { min-height:35px; padding:7px 0; border-radius:8px; display:flex; gap:2px; align-items:center; justify-content:center; position:relative; color:var(--secondary); }
 .utility-button.active { color:var(--accent); background:var(--selected); }
-.language-button { font-size:calc(18px * var(--app-font-scale, 1)); line-height:1; font-weight:500; color:var(--secondary); }
+.language-button { display:grid; font-size:calc(18px * var(--app-font-scale, 1)); line-height:1; font-weight:500; color:var(--secondary); }
+/* Reserve space for both labels at large zoom without displaying both. */
+.language-button > span, .language-button::before { grid-area:1 / 1; }
+.language-button::before { content:'EN'; visibility:hidden; pointer-events:none; }
 .current-language { color:var(--text); font-weight:650; }
 .language-slash { padding:0 2px; opacity:.5; }
 .utility-badge { min-width:14px; height:14px; border-radius:7px; font-size:calc(8px * var(--app-font-scale, 1)); background:var(--control); color:var(--secondary); position:absolute; top:3px; left:calc(50% + 6px); padding:1px 3px; }
