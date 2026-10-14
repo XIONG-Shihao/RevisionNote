@@ -60,7 +60,7 @@
 .inline-audio-recorder audio { margin:6px 0; }
 
 .text-context-menu button { display:flex; gap:9px; align-items:center; }
-.link-dialog { width:380px; max-width:100%; padding:20px; background:var(--raised); color:var(--text); border:1px solid var(--line); border-radius:14px; font-size:calc(13px * var(--app-font-scale,1)); }
+.link-dialog { width:calc(400px * var(--app-font-scale,1)); max-width:100%; padding:20px; background:var(--raised); color:var(--text); border:1px solid var(--line); border-radius:14px; font-size:calc(13px * var(--app-font-scale,1)); }
 .link-dialog header, .link-dialog footer { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .link-dialog h2 { margin:0; font-size:calc(17px * var(--app-font-scale,1)); }
 .link-dialog label { display:grid; gap:6px; margin-top:16px; }
@@ -73,3 +73,8 @@
 /* Feedback must never intercept recording buttons at the bottom of the note. */
 .toast { pointer-events:none; }
 .app-shell:has(.note-recording-host:not(:empty)) .error-banner { bottom:auto; top:calc(var(--window-strip-height) + var(--operation-row-height) + 10px); }
+
+.link-dialog footer .remove-link-button { margin-right:auto; display:inline-flex; align-items:center; gap:5px; color:var(--danger); white-space:nowrap; }
+.link-dialog footer button { white-space:nowrap; }
+.link-dialog { width:max(400px,calc(400px * var(--app-font-scale,1))); }
+.link-dialog footer button { font-size:inherit; line-height:1.4; display:inline-flex; align-items:center; justify-content:center; }

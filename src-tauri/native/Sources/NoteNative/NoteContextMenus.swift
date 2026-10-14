@@ -9,23 +9,31 @@ private var bridge: NoteContextMenuBridge?
 
 private final class NoteContextMenuBridge: NSObject {
     weak var webview: WKWebView?
+    let localization = NoteMenuLocalization()
     init(_ webview: WKWebView) { self.webview = webview }
     func extend(_ menu: NSMenu) {
         guard let webview = webview else { return }
-        webview.evaluateJavaScript("window.__revisionNoteLinkContext ?? null") { [weak self, weak menu] value, error in
+        localization.root = menu
+        webview.evaluateJavaScript("({context:window.__revisionNoteLinkContext ?? null, locale:document.documentElement.lang, chinese:window.__revisionNoteMenuChinese ?? {}})") { [weak self, weak menu] value, error in
             guard let self = self, let menu = menu, error == nil,
-                  let context = value as? [String: Any], let token = context["token"] as? String,
-                  let labels = context["labels"] as? [String: String] else { return }
-            // A menu instance may be reused. Remove only our own additions.
+                  let data = value as? [String: Any] else { return }
+            self.localization.locale = data["locale"] as? String ?? "en"
+            self.localization.chinese = data["chinese"] as? [String: String] ?? [:]
+            self.localization.apply(menu)
+            // A menu instance may be reused, including for a search field.
+            // Remove our old additions even when this click has no link context.
             for item in menu.items where item.identifier?.rawValue.hasPrefix("revision-note-link-") == true { menu.removeItem(item) }
+            guard let context = data["context"] as? [String: Any], let token = context["token"] as? String,
+                  let labels = context["labels"] as? [String: String] else { menu.update(); self.localization.apply(menu); return }
             let separator = NSMenuItem.separator(); separator.identifier = NSUserInterfaceItemIdentifier("revision-note-link-separator"); menu.addItem(separator)
-            for action in ["edit", "open", "remove"] {
+            for action in ["edit", "open"] {
                 guard let title = labels[action] else { continue }
                 let item = NSMenuItem(title: title, action: #selector(self.performLinkAction(_:)), keyEquivalent: "")
                 item.target = self; item.representedObject = ["action": action, "token": token]
                 item.identifier = NSUserInterfaceItemIdentifier("revision-note-link-\(action)"); menu.addItem(item)
             }
             menu.update()
+            self.localization.apply(menu)
         }
     }
     @objc func performLinkAction(_ item: NSMenuItem) {

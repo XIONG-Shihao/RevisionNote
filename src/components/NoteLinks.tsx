@@ -47,7 +47,7 @@ export function NoteLinks({ editor, target, onClose }: { editor: Editor; target:
     <label>{t('Link address')}<input autoFocus value={url} placeholder={t('Link address')} aria-label={t('Link address')} onChange={event => { setUrl(event.target.value); setError(''); }} /></label>
     {target.from === target.to && <label>{t('Text to display')}<input value={label} aria-label={t('Text to display')} onChange={event => setLabel(event.target.value)} /></label>}
     {error && <p role="alert">{error}</p>}
-    <footer><button type="button" onClick={cancel}>{t('Cancel')}</button><button className="primary-button" type="submit">{t('Save link')}</button></footer>
+    <footer>{target.href && <button type="button" className="remove-link-button" onClick={() => { restore().unsetLink().run(); onClose(); editor.view.focus(); }}><Unlink size={14} />{t('Remove link')}</button>}<button type="button" onClick={cancel}>{t('Cancel')}</button><button className="primary-button" type="submit">{t('Save link')}</button></footer>
   </form></div>;
   return <div ref={menu} role="menu" aria-label={t('Text actions')} className="note-context-menu text-context-menu" style={{ left: position.x, top: position.y }} onContextMenu={event => event.preventDefault()} onKeyDown={event => {
     if (event.key === 'Escape' || event.key === 'Tab') { event.preventDefault(); cancel(); }
@@ -70,7 +70,7 @@ export function NoteLinks({ editor, target, onClose }: { editor: Editor; target:
     <button role="menuitem" onClick={() => { editor.commands.selectAll(); onClose(); editor.view.focus(); }}>{t('Select all')}</button>
     <div className="menu-separator" />
     <button role="menuitem" onClick={() => setDialog(true)}><Link size={16} />{target.href ? t('Edit link') : t('Insert link')}</button>
-    {target.href && <><button role="menuitem" onClick={() => { void storage.openLink(target.href).catch(failure => setError(errorText(failure))); }}><ExternalLink size={16} />{t('Open link')}</button><button role="menuitem" onClick={() => { restore().unsetLink().run(); onClose(); editor.view.focus(); }}><Unlink size={16} />{t('Remove link')}</button></>}
+    {target.href && <><button role="menuitem" onClick={() => { void storage.openLink(target.href).catch(failure => setError(errorText(failure))); }}><ExternalLink size={16} />{t('Open link')}</button></>}
     {error && <p role="alert">{error}</p>}
   </div>;
 }

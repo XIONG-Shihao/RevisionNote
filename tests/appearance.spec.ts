@@ -45,6 +45,9 @@ test('right-click deletes the clicked note, keeps the open note, and restores al
 
 test('context menu supports keyboard and dismissal and stays inside a small window', async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 520 });
+  // Wait for the resize event to reach the app before opening a menu that
+  // deliberately dismisses itself on resize.
+  await expect(page.getByRole('separator', { name: 'Resize notes sidebar' })).toHaveAttribute('aria-valuemax', '290');
   const card = page.locator('.note-card.selected'); await card.focus(); await card.press('Shift+F10');
   const action = page.getByRole('menuitem', { name: 'Delete note', exact: true }); await expect(action).toBeFocused();
   const rect = (await page.getByRole('menu', { name: 'Note actions' }).boundingBox())!;

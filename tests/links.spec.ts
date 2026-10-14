@@ -29,7 +29,11 @@ test('selected text links support insertion, editing, removal, undo/redo and per
   await body(page).press('ControlOrMeta+z'); await expect(body(page).locator('a')).toHaveAttribute('href', 'https://example.com/cells');
   await body(page).press('ControlOrMeta+y'); await expect(body(page).locator('a')).toHaveAttribute('href', 'https://example.com/new');
   await body(page).locator('a').click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Remove link', exact: true }).click();
+  await expect(page.getByRole('menuitem', { name: 'Remove link', exact: true })).toHaveCount(0);
+  await page.getByRole('menuitem', { name: 'Edit link', exact: true }).click();
+  const footer = page.locator('.link-dialog footer');
+  await expect(footer.locator('button')).toHaveText(['Remove link', 'Cancel', 'Save link']);
+  await footer.getByRole('button', { name: 'Remove link', exact: true }).click();
   await expect(body(page).locator('a')).toHaveCount(0); await expect(body(page)).toHaveText('细胞结构参考资料');
 });
 test('link dialog validates protocols, cancels without edits and localizes', async ({ page }) => {
@@ -101,10 +105,31 @@ test('native path leaves the system menu event uncancelled and handles only vali
     element.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 }));
   });
   expect(await body(page).evaluate(element => { const selection = (element as any).editor.state.selection; return { from: selection.from, to: selection.to }; })).toEqual({ from: 3, to: 5 });
-  expect(await page.evaluate(() => window.__revisionNoteLinkContext!.labels)).toEqual({ edit: 'Edit link', open: 'Open link', remove: 'Remove link' });
-  await page.evaluate(() => window.dispatchEvent(new CustomEvent('revision-note-link-action', { detail: { token: window.__revisionNoteLinkContext!.token, action: 'remove' } })));
+  expect(await page.evaluate(() => window.__revisionNoteLinkContext!.labels)).toEqual({ edit: 'Edit link', open: 'Open link' });
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('revision-note-link-action', { detail: { token: window.__revisionNoteLinkContext!.token, action: 'edit' } })));
+  await page.getByRole('dialog', { name: 'Edit link', exact: true }).getByRole('button', { name: 'Remove link', exact: true }).click();
   await expect(body(page).locator('a')).toHaveCount(0);
   await expect(body(page)).toHaveText('细胞结构参考资料');
   await body(page).press('ControlOrMeta+z'); await expect(body(page).locator('a')).toHaveAttribute('href', 'https://example.com/retained-menu');
   await saved(page);
+});
+
+
+test('Chinese link removal lives at the left of the edit dialog footer and is absent during insertion', async ({ page }) => {
+  await page.getByRole('button', { name: 'Language', exact: true }).click();
+  const note = page.getByRole('textbox', { name: '笔记正文', exact: true });
+  await note.press('ControlOrMeta+a'); await note.locator('h1').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: '插入链接', exact: true }).click();
+  await expect(page.getByRole('button', { name: '移除链接', exact: true })).toHaveCount(0);
+  await page.getByRole('textbox', { name: '链接地址', exact: true }).fill('https://example.com/zh');
+  await page.getByRole('button', { name: '保存链接', exact: true }).click();
+  await note.locator('a').click({ button: 'right' });
+  await expect(page.getByRole('menuitem', { name: '移除链接', exact: true })).toHaveCount(0);
+  await page.getByRole('menuitem', { name: '编辑链接', exact: true }).click();
+  await expect(page.locator('.link-dialog footer button')).toHaveText(['移除链接', '取消', '保存链接']);
+  const boxes = await page.locator('.link-dialog footer button').evaluateAll(elements => elements.map(element => { const box = element.getBoundingClientRect(); return { left: box.left, top: box.top }; }));
+  expect(boxes[0].left).toBeLessThan(boxes[1].left); expect(boxes[0].top).toBe(boxes[1].top); expect(boxes[0].top).toBe(boxes[2].top);
+  await page.getByRole('button', { name: '移除链接', exact: true }).click(); await expect(note.locator('a')).toHaveCount(0);
+  await expect(note).toHaveText('细胞结构参考资料'); await saved(page);
+  await note.press('ControlOrMeta+z'); await expect(note.locator('a')).toHaveAttribute('href', 'https://example.com/zh');
 });

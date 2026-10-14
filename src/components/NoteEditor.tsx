@@ -86,7 +86,7 @@ export function NoteEditor({ note, zoom, now, readOnly, disabled, markupActive, 
           const from = range?.from ?? (outside ? cursor : selected.from), to = range?.to ?? (outside ? cursor : selected.to);
           const target = { x: event.clientX, y: event.clientY, from, to, selectionFrom: selected.from, selectionTo: selected.to, href, token: crypto.randomUUID() };
           contextTarget.current = target;
-          if (native) window.__revisionNoteLinkContext = { token: target.token, labels: { edit: target.href ? t('Edit link') : t('Insert link'), ...(target.href ? { open: t('Open link'), remove: t('Remove link') } : {}) } };
+          if (native) window.__revisionNoteLinkContext = { token: target.token, labels: { edit: target.href ? t('Edit link') : t('Insert link'), ...(target.href ? { open: t('Open link') } : {}) } };
           else setLinkTarget(target);
           return !native;
         },
@@ -158,7 +158,6 @@ export function NoteEditor({ note, zoom, now, readOnly, disabled, markupActive, 
       const target = contextTarget.current;
       if (!target || token !== target.token || !editor || editor.isDestroyed || !editor.isEditable) return;
       if (action === 'edit') setLinkTarget({ ...target, dialog: true });
-      if (action === 'remove') { editor.chain().setTextSelection({ from: target.from, to: target.to }).unsetLink().run(); editor.view.focus(); }
       if (action === 'open' && target.href) void storage.openLink(target.href).catch(() => undefined);
     };
     document.addEventListener('contextmenu', clearContext, true);

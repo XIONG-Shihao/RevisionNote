@@ -1,3 +1,4 @@
+import { nativeMenuChinese } from './i18n/nativeMenus';
 import { t, useI18n, countText, errorText } from './i18n';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { Editor, JSONContent } from '@tiptap/react';
@@ -105,6 +106,7 @@ export default function App() {
     if (desktop) void invoke('set_language', { locale }).catch(reportError);
   }, [locale]);
   useEffect(() => {
+    window.__revisionNoteMenuChinese = nativeMenuChinese;
     if (desktop && /Mac/i.test(navigator.platform)) void invoke('install_note_context_menu').then(() => { window.__revisionNoteNativeMenu = true; }).catch(reportError);
   }, []);
   const selected = notes.find(note => note.id === selectedId) ?? null;
