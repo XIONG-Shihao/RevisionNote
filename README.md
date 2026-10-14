@@ -19,6 +19,8 @@ npm run build:app
 
 The macOS app is produced at `dist/Revision Notes.app`. Frontend assets use `dist/web/`, so rebuilding them preserves packaged apps. The build wrapper moves the completed `.app` into `dist/` and removes this project’s old release/debug bundles.
 
+Use `npm run clean:cache` to clear this project's Rust, Swift, and frontend build caches. It preserves packaged apps in `dist/`, installed dependencies, Git history, and saved notes. The next native build recompiles its dependencies.
+
 `npm run build:candidate` rebuilds `dist/candidate app.app` from the Git tag `candidate-2026-10-13-2252`, recovered from the turn completed on October 13, 2026 at 22:52:47 (Asia/Singapore). This historical app keeps that version’s layout and behavior; only its packaging name changes. `dist/candidate-source.json` records the source commit. The current bundle configuration targets macOS `.app`; Windows and Linux packaging needs platform-specific bundle targets and testing.
 
 For a browser-only development preview, run `npm run dev` and visit `http://localhost:1420`. This preview uses a separate IndexedDB store; it does not read or modify the native app's SQLite database.

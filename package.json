@@ -12,6 +12,7 @@
     "check:i18n": "node scripts/check-i18n.mjs",
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
     "build:app": "node scripts/tauri.mjs build",
+    "clean:cache": "node scripts/clean-cache.mjs",
     "build:candidate": "node scripts/build-candidate.mjs"
   },
   "keywords": [],

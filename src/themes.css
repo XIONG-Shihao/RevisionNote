@@ -120,8 +120,7 @@
 :is(html[data-mode='dark'],html[data-theme='gray']) :is(.mac-color-slider output,.mac-hex-color input[type=text],.mac-hex-color input:not([type]),.drawing-selection-controls input) { background:var(--paper); color:var(--text); border-color:var(--line); }
 :is(html[data-mode='dark'],html[data-theme='gray']) :is(.mac-saved-colors,.mac-palette-divider) { border-color:var(--line); }
 :is(html[data-mode='dark'],html[data-theme='gray']) .mac-palette-divider { background:var(--line); }
-:is(html[data-mode='dark'],html[data-theme='gray']) :is(.markup-editor,.markup-content,.markup-header,.drawing-preview-caption) { background:var(--paper); color:var(--text); border-color:var(--line); }
-:is(html[data-mode='dark'],html[data-theme='gray']) :is(.markup-editor .icon-button,.drawing-preview-caption > span,.drawing-preview-caption > span:last-child,.image-markup-action) { color:var(--secondary); }
+:is(html[data-mode='dark'],html[data-theme='gray']) .image-markup-action { color:var(--secondary); }
 :is(html[data-mode='dark'],html[data-theme='gray']) .toast { background:#45433e; color:#f4f2ec; }
 
 /* Keep chosen highlights readable on a dark page without rewriting their colors. */

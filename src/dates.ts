@@ -18,7 +18,9 @@ export function groupNotes(notes: Note[], trash = false) {
   const time = (note: Note) => trash ? note.deletedAt ?? note.updatedAt : note.updatedAt;
   [...notes].sort((a, b) => time(b) - time(a)).forEach(note => {
     const label = dateGroup(time(note));
-    groups.set(label, [...(groups.get(label) ?? []), note]);
+    const group = groups.get(label);
+    if (group) group.push(note);
+    else groups.set(label, [note]);
   });
   return [...groups.entries()];
 }

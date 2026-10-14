@@ -1,4 +1,3 @@
-import { t } from '../i18n';
 import type { JSONContent } from '@tiptap/react';
 import type { Note } from '../types';
 
@@ -23,8 +22,9 @@ export function reminderUrgency(due: number, now: number): RevisionUrgency {
   return date < today ? 'overdue' : date === today ? 'today' : 'upcoming';
 }
 export function sectionUrgency(section: RevisionSection, now: number): RevisionUrgency {
-  const pending = section.intervals.filter(days => !section.reviewed[String(days)]);
-  return pending.length ? reminderUrgency(Math.min(...pending.map(days => dueAt(section, days))), now) : 'upcoming';
+  let earliest = Infinity;
+  for (const days of section.intervals) if (!section.reviewed[String(days)]) earliest = Math.min(earliest, dueAt(section, days));
+  return earliest === Infinity ? 'upcoming' : reminderUrgency(earliest, now);
 }
 export function revisionSummary(note: Note, now: number) {
   const result = { today: 0, overdue: 0, total: 0 };
@@ -34,18 +34,14 @@ export function revisionSummary(note: Note, now: number) {
   }
   return result;
 }
-export function linkedContent(content: JSONContent, id: string): string[] {
-  const found: string[] = [];
-  const visit = (node: JSONContent) => {
-    if (node.attrs?.revisionIds?.includes(id)) {
-      const plain = (part: JSONContent): string => part.text ?? (part.type === 'attachment' ? part.attrs?.name ?? t("Attachment") : part.type === 'drawing' ? t("Drawing") : (part.content ?? []).map(plain).join(''));
-      const text = plain(node).trim();
-      if (text) found.push(text);
-    }
-    node.content?.forEach(visit);
-  };
-  visit(content);
-  return found;
+export function hasLinkedContent(content: JSONContent, id: string): boolean {
+  const nonempty = (node: JSONContent): boolean => !!node.text?.trim()
+    || node.type === 'drawing'
+    || (node.type === 'attachment' && !!(node.attrs?.name ?? 'Attachment').trim())
+    || !!node.content?.some(nonempty);
+  const visit = (node: JSONContent): boolean => (node.attrs?.revisionIds?.includes(id) && nonempty(node))
+    || !!node.content?.some(visit);
+  return visit(content);
 }
 export function reminders(notes: Note[]) {
   return notes.filter(note => !note.deletedAt).flatMap(note => sectionsOf(note.content).flatMap(section =>

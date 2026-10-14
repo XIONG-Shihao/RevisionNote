@@ -119,7 +119,7 @@ export default function App() {
     const query = search.trim().toLocaleLowerCase();
     return notes.filter(note => !!note.deletedAt === trash && (!query || `${note.title}\n${note.text}`.toLocaleLowerCase().includes(query)));
   }, [notes, search, trash]);
-  const groups = groupNotes(filtered, trash);
+  const groups = useMemo(() => groupNotes(filtered, trash), [filtered, trash, locale, now]);
 
   const load = useCallback(async () => {
     setLoading(true);
