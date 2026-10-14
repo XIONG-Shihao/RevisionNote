@@ -81,7 +81,7 @@ Test fixture behavior differs where native integrations are unavailable:
 
 ## Performance benchmarks
 
-Both studies and links to their raw samples are in the root [PERFORMANCE.md](PERFORMANCE.md):
+Current implementation status, the latest recorded measurements, and evidence links are in the root [PERFORMANCE.md](PERFORMANCE.md):
 
 - [Frontend large-note performance](PERFORMANCE.md#frontend-benchmark): indexing, rendering, viewport loading, and browser saves.
 - [Actual macOS performance](PERFORMANCE.md#native-macos-benchmark): native process startup, protocol transfers, validation, and SQLite saving.
@@ -131,5 +131,5 @@ Open `dist/Revision Notes Benchmark.app`, perform the UI case described in the [
 | `scripts/check-desktop-only.mjs` | Normal-build browser rejection checks |
 | `scripts/tauri.mjs` | Native CLI and bundle output wrapper |
 | `scripts/benchmark-*.mjs`, `scripts/prepare-native-benchmark.mjs` | Shared fixtures and performance tools |
-| `PERFORMANCE.md` | Combined frontend and native performance report |
+| `PERFORMANCE.md` | Current performance profile and recorded measurements |
 | `artifacts/` | Generated fixtures and raw performance measurements |
