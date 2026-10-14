@@ -165,6 +165,9 @@ public func nativeNotesRequest(_ json: UnsafePointer<CChar>, _ callback: @escapi
         }
         guard let address = payload["window"] as? UInt, let pointer = UnsafeRawPointer(bitPattern: address) else { reply.send(["error": "Notes window not found"]); return }
         let window = Unmanaged<NSWindow>.fromOpaque(pointer).takeUnretainedValue()
+        if payload["kind"] as? String == "context-menu-install" {
+            reply.send(installNoteContextMenus(window) ? ["status": "installed"] : ["error": "Could not extend the text menu."]); return
+        }
         if payload["kind"] as? String == "photos", let path = payload["directory"] as? String {
             let job = PhotoJob(reply, output: URL(fileURLWithPath: path)); jobs[reply.id] = job
             job.start(window, locale: payload["locale"] as? String ?? "zh-CN")

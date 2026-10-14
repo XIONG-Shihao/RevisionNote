@@ -448,5 +448,8 @@
   "Text to display": "显示文字",
   "Save link": "保存链接",
   "Text actions": "文字操作",
-  "Enter a valid web, email, or telephone link.": "请输入有效的网址、电子邮件或电话链接。"
+  "Enter a valid web, email, or telephone link.": "请输入有效的网址、电子邮件或电话链接。",
+  "Select all": "全选",
+  "Use ⌘V / Ctrl+V to paste from the clipboard.": "请使用 ⌘V / Ctrl+V 从剪贴板粘贴。",
+  "Could not extend the text menu.": "无法扩展文字右键菜单。"
 }

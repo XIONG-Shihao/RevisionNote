@@ -6,7 +6,7 @@ import { TaskList, TaskItem } from '@tiptap/extension-list';
 import { TableKit } from '@tiptap/extension-table';
 import Highlight from '@tiptap/extension-highlight';
 import Placeholder from '@tiptap/extension-placeholder';
-import { Extension } from '@tiptap/core';
+import { Extension, getMarkRange } from '@tiptap/core';
 import { AttachmentNode } from './AttachmentNode';
 import { DrawingNode } from '../drawing/DrawingNode';
 import { RevisionSections } from '../revisions/RevisionSections';
@@ -15,6 +15,7 @@ import type { Drawing } from '../drawing/model';
 import { useSystemNoteFont } from '../zoom';
 import type { Note } from '../types';
 import { RevisionOutlines } from '../revisions/RevisionOutlines';
+import { storage } from '../storage';
 import { NoteLinks, type LinkTarget } from './NoteLinks';
 import { sectionsOf } from '../revisions/model';
 
@@ -50,6 +51,7 @@ export function NoteEditor({ note, zoom, now, readOnly, disabled, markupActive, 
   filesHandler.current = onFiles;
   const editorRef = useRef<Editor | null>(null);
   const [linkTarget, setLinkTarget] = useState<LinkTarget | null>(null);
+  const contextTarget = useRef<(LinkTarget & { token: string }) | null>(null);
   const closeLink = useCallback(() => setLinkTarget(null), []);
   useEffect(closeLink, [readOnly, disabled, closeLink]);
   const editor = useEditor({
@@ -69,14 +71,24 @@ export function NoteEditor({ note, zoom, now, readOnly, disabled, markupActive, 
         contextmenu: (view, event) => {
           const current = editorRef.current;
           if (!current?.isEditable || markupActive || !(event.target instanceof Element) || event.target.closest('.attachment-node,[data-node-view-wrapper]')) return false;
-          event.preventDefault();
+          const native = !!window.__revisionNoteNativeMenu;
+          if (!native) event.preventDefault();
           const position = view.posAtCoords({ left: event.clientX, top: event.clientY });
           const selection = view.state.selection;
-          if (position && (selection.empty || position.pos < selection.from || position.pos > selection.to)) current.commands.setTextSelection(position.pos);
-          if (current.isActive('link')) current.commands.extendMarkRange('link');
-          const { from, to } = current.state.selection;
-          setLinkTarget({ x: event.clientX, y: event.clientY, from, to, href: current.getAttributes('link').href ?? '' });
-          return true;
+          const outside = position && (selection.empty || position.pos < selection.from || position.pos > selection.to);
+          // Let WebKit keep its native word/selection behavior. Link editing can
+          // remember the whole mark without selecting it for Cut/Copy.
+          if (!native && outside) current.commands.setTextSelection(position.pos);
+          const selected = current.state.selection;
+          const cursor = position?.pos ?? selected.from;
+          const range = getMarkRange(current.state.doc.resolve(cursor), current.schema.marks.link);
+          const href = range ? current.state.doc.nodeAt(range.from)?.marks.find(mark => mark.type.name === 'link')?.attrs.href ?? '' : '';
+          const from = range?.from ?? (outside ? cursor : selected.from), to = range?.to ?? (outside ? cursor : selected.to);
+          const target = { x: event.clientX, y: event.clientY, from, to, selectionFrom: selected.from, selectionTo: selected.to, href, token: crypto.randomUUID() };
+          contextTarget.current = target;
+          if (native) window.__revisionNoteLinkContext = { token: target.token, labels: { edit: target.href ? t('Edit link') : t('Insert link'), ...(target.href ? { open: t('Open link'), remove: t('Remove link') } : {}) } };
+          else setLinkTarget(target);
+          return !native;
         },
       },
       handlePaste: (_view, event) => {
@@ -137,6 +149,21 @@ export function NoteEditor({ note, zoom, now, readOnly, disabled, markupActive, 
     };
     document.addEventListener('keydown', shortcut);
     return () => document.removeEventListener('keydown', shortcut);
+  }, [editor]);
+
+  useEffect(() => {
+    const clearContext = () => { window.__revisionNoteLinkContext = null; contextTarget.current = null; };
+    const linkAction = (event: Event) => {
+      const { action, token } = (event as CustomEvent<{ action: string; token: string }>).detail;
+      const target = contextTarget.current;
+      if (!target || token !== target.token || !editor || editor.isDestroyed || !editor.isEditable) return;
+      if (action === 'edit') setLinkTarget({ ...target, dialog: true });
+      if (action === 'remove') { editor.chain().setTextSelection({ from: target.from, to: target.to }).unsetLink().run(); editor.view.focus(); }
+      if (action === 'open' && target.href) void storage.openLink(target.href).catch(() => undefined);
+    };
+    document.addEventListener('contextmenu', clearContext, true);
+    window.addEventListener('revision-note-link-action', linkAction);
+    return () => { clearContext(); document.removeEventListener('contextmenu', clearContext, true); window.removeEventListener('revision-note-link-action', linkAction); };
   }, [editor]);
 
   const ink = note.content.attrs?.pageInk as Drawing | null;

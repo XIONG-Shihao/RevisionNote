@@ -104,6 +104,9 @@ export default function App() {
   useEffect(() => {
     if (desktop) void invoke('set_language', { locale }).catch(reportError);
   }, [locale]);
+  useEffect(() => {
+    if (desktop && /Mac/i.test(navigator.platform)) void invoke('install_note_context_menu').then(() => { window.__revisionNoteNativeMenu = true; }).catch(reportError);
+  }, []);
   const selected = notes.find(note => note.id === selectedId) ?? null;
   const revisionStats = useMemo(() => new Map(notes.map(note => [note.id, revisionSummary(note, now)])), [notes, now]);
   const dueCount = [...revisionStats.values()].reduce((total, summary) => total + summary.total, 0);

@@ -292,6 +292,15 @@ fn open_link(app: tauri::AppHandle, url: String) -> Result<(), String> {
         .map_err(|error| error.to_string())
 }
 
+#[tauri::command]
+async fn install_note_context_menu(app: tauri::AppHandle) -> Result<(), String> {
+    let window = app
+        .get_webview_window("main")
+        .ok_or("Notes window not found")?;
+    native::request(&window, serde_json::json!({"kind":"context-menu-install"})).await?;
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -319,6 +328,7 @@ pub fn run() {
             read_attachment,
             open_attachment,
             open_link,
+            install_note_context_menu,
             export_drawing,
             quit_application
         ])

@@ -41,7 +41,7 @@ Run `npm run check:i18n` to check catalog coverage, interpolation placeholders, 
 - Search across note titles, text, and inline attachment names.
 - Title, heading, subheading, body, monostyled text, bulleted/dashed/numbered lists, and block quotes.
 - Bold, italic, underline, strikethrough, and highlights in five colors.
-- Select text and right-click **Insert link** to attach a web, email, or telephone address. Right-click an existing link to edit, open, or remove it. **⌘K / Ctrl+K** opens the link menu at the current selection. At a caret, the dialog can insert new display text. Link changes save automatically and support undo/redo.
+- Select text and right-click **Insert link** to attach a web, email, or telephone address. On macOS, links are appended to the existing system context menu; Cut/Copy/Paste, Look Up, Translate, spelling suggestions, substitutions, fonts, speech and Services remain available. Right-click an existing link to edit, open, or remove it. The browser preview includes undo/redo, cut/copy/paste and select-all alongside the link commands. **⌘K / Ctrl+K** opens the link menu at the current selection. At a caret, the dialog can insert new display text. Link changes save automatically and support undo/redo.
 - Checklists with nested items and persistent checked states.
 - Editable, resizable tables; add/remove rows and columns, toggle the header row, or delete the table. Tab moves between cells.
 - File attachments and inline images via the attachment button, drag-and-drop, or paste. The native attachment button uses Tauri's dialog API and imports the chosen files directly in Rust. Maximum size: 20 MB per file. Native file cards open a copy in the default application; the browser preview downloads the file.

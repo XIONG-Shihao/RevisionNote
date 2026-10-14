@@ -4,7 +4,7 @@ import { Link, ExternalLink, Unlink, X } from 'lucide-react';
 import { t, useI18n, errorText } from '../i18n';
 import { storage } from '../storage';
 
-export interface LinkTarget { x: number; y: number; from: number; to: number; href: string }
+export interface LinkTarget { x: number; y: number; from: number; to: number; href: string; selectionFrom?: number; selectionTo?: number; dialog?: boolean }
 export function normalizeLink(value: string): string | null {
   const raw = value.trim();
   if (!raw || /\s/.test(raw)) return null;
@@ -19,20 +19,21 @@ export function NoteLinks({ editor, target, onClose }: { editor: Editor; target:
   const locale = useI18n();
   const menu = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState({ x: target.x, y: target.y });
-  const [dialog, setDialog] = useState(false), [url, setUrl] = useState(target.href), [label, setLabel] = useState(''), [error, setError] = useState('');
+  const [dialog, setDialog] = useState(!!target.dialog), [url, setUrl] = useState(target.href), [label, setLabel] = useState(''), [error, setError] = useState('');
   const initialLocale = useRef(locale);
   useEffect(() => { if (locale !== initialLocale.current) onClose(); }, [locale, onClose]);
   useLayoutEffect(() => {
     if (dialog) return;
     const box = menu.current!.getBoundingClientRect();
     setPosition({ x: Math.max(8, Math.min(target.x, innerWidth - box.width - 8)), y: Math.max(8, Math.min(target.y, innerHeight - box.height - 8)) });
-    menu.current!.querySelector('button')?.focus();
+    menu.current!.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
     const outside = (event: PointerEvent) => { if (!menu.current?.contains(event.target as Node)) onClose(); };
     const dismiss = () => onClose();
     document.addEventListener('pointerdown', outside); window.addEventListener('resize', dismiss); document.addEventListener('scroll', dismiss, true);
     return () => { document.removeEventListener('pointerdown', outside); window.removeEventListener('resize', dismiss); document.removeEventListener('scroll', dismiss, true); };
   }, [dialog, target, onClose]);
   const restore = () => editor.chain().setTextSelection({ from: target.from, to: target.to });
+  const restoreEditing = () => editor.chain().setTextSelection({ from: target.selectionFrom ?? target.from, to: target.selectionTo ?? target.to });
   const cancel = () => { onClose(); if (!editor.isDestroyed) { restore().run(); editor.view.focus(); } };
   const save = () => {
     const href = normalizeLink(url);
@@ -51,11 +52,23 @@ export function NoteLinks({ editor, target, onClose }: { editor: Editor; target:
   return <div ref={menu} role="menu" aria-label={t('Text actions')} className="note-context-menu text-context-menu" style={{ left: position.x, top: position.y }} onContextMenu={event => event.preventDefault()} onKeyDown={event => {
     if (event.key === 'Escape' || event.key === 'Tab') { event.preventDefault(); cancel(); }
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault(); const buttons = Array.from(menu.current!.querySelectorAll('button'));
+      event.preventDefault(); const buttons = Array.from(menu.current!.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'));
       const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
       buttons[(index + (event.key === 'ArrowDown' ? 1 : buttons.length - 1)) % buttons.length]?.focus();
     }
   }}>
+    <button role="menuitem" disabled={!editor.can().undo()} onClick={() => { editor.commands.undo(); onClose(); editor.view.focus(); }}>{t('Undo')}</button>
+    <button role="menuitem" disabled={!editor.can().redo()} onClick={() => { editor.commands.redo(); onClose(); editor.view.focus(); }}>{t('Redo')}</button>
+    <div className="menu-separator" />
+    {(['Cut', 'Copy'] as const).map(action => <button key={action} role="menuitem" disabled={(target.selectionFrom ?? target.from) === (target.selectionTo ?? target.to)} onClick={() => {
+      restoreEditing().run(); editor.view.focus(); document.execCommand(action.toLowerCase()); onClose();
+    }}>{t(action)}</button>)}
+    <button role="menuitem" onClick={() => {
+      restoreEditing().run(); editor.view.focus();
+      void navigator.clipboard.readText().then(text => { if (text) editor.view.pasteText(text); onClose(); editor.view.focus(); }).catch(() => setError(t('Use ⌘V / Ctrl+V to paste from the clipboard.')));
+    }}>{t('Paste')}</button>
+    <button role="menuitem" onClick={() => { editor.commands.selectAll(); onClose(); editor.view.focus(); }}>{t('Select all')}</button>
+    <div className="menu-separator" />
     <button role="menuitem" onClick={() => setDialog(true)}><Link size={16} />{target.href ? t('Edit link') : t('Insert link')}</button>
     {target.href && <><button role="menuitem" onClick={() => { void storage.openLink(target.href).catch(failure => setError(errorText(failure))); }}><ExternalLink size={16} />{t('Open link')}</button><button role="menuitem" onClick={() => { restore().unsetLink().run(); onClose(); editor.view.focus(); }}><Unlink size={16} />{t('Remove link')}</button></>}
     {error && <p role="alert">{error}</p>}
