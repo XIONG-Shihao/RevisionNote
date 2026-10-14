@@ -64,5 +64,4 @@ Notes and attachments are stored locally in SQLite. The app has no accounts, clo
 | [FEATURES.md](FEATURES.md) | User guide, reminders, markup, sharing, appearance, and shortcuts |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Application structure, native bridge, persistence, and document model |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Builds, tests, project map, cache cleanup, and benchmarks |
-| [Frontend performance report](artifacts/large-note-performance.md) | Large-note measurements in Chromium and WebKit |
-| [macOS performance report](artifacts/native-performance.md) | Actual app startup and SQLite saving measurements |
+| [PERFORMANCE.md](PERFORMANCE.md) | Frontend and actual macOS measurements, methods, and raw samples |

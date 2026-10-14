@@ -81,10 +81,10 @@ Test fixture behavior differs where native integrations are unavailable:
 
 ## Performance benchmarks
 
-Detailed results and raw samples stay in the existing reports:
+Both studies and links to their raw samples are in the root [PERFORMANCE.md](PERFORMANCE.md):
 
-- [Frontend large-note performance](artifacts/large-note-performance.md): indexing, rendering, viewport loading, and browser saves.
-- [Actual macOS performance](artifacts/native-performance.md): native process startup, protocol transfers, validation, and SQLite saving.
+- [Frontend large-note performance](PERFORMANCE.md#frontend-benchmark): indexing, rendering, viewport loading, and browser saves.
+- [Actual macOS performance](PERFORMANCE.md#native-macos-benchmark): native process startup, protocol transfers, validation, and SQLite saving.
 
 The browser benchmark creates disposable contexts containing generated notes, drawings, images, and audio. It never seeds the desktop database. Use the explicit test-fixture build, serve `dist/web`, and run:
 
@@ -106,7 +106,7 @@ node scripts/prepare-native-benchmark.mjs after 0
 npm run benchmark:native:build
 ```
 
-Open `dist/Revision Notes Benchmark.app`, perform the UI case described in the native report, and quit. Prepare runs 1, 2, and 3 while the app is closed, without rebuilding between runs. Metrics append to the isolated data folder's `metrics.jsonl`; run 0 is an excluded warm-up. Timing hooks and the fixed test clock compile only into the explicitly selected benchmark build. Do not use existing personal notes as benchmark fixtures.
+Open `dist/Revision Notes Benchmark.app`, perform the UI case described in the [native benchmark procedure](PERFORMANCE.md#procedure), and quit. Prepare runs 1, 2, and 3 while the app is closed, without rebuilding between runs. Metrics append to the isolated data folder's `metrics.jsonl`; run 0 is an excluded warm-up. Timing hooks and the fixed test clock compile only into the explicitly selected benchmark build. Do not use existing personal notes as benchmark fixtures.
 
 ## Project map
 
@@ -131,4 +131,5 @@ Open `dist/Revision Notes Benchmark.app`, perform the UI case described in the n
 | `scripts/check-desktop-only.mjs` | Normal-build browser rejection checks |
 | `scripts/tauri.mjs` | Native CLI and bundle output wrapper |
 | `scripts/benchmark-*.mjs`, `scripts/prepare-native-benchmark.mjs` | Shared fixtures and performance tools |
-| `artifacts/` | Performance reports and raw measurements |
+| `PERFORMANCE.md` | Combined frontend and native performance report |
+| `artifacts/` | Generated fixtures and raw performance measurements |

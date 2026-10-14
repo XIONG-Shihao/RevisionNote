@@ -87,6 +87,6 @@ The app has no account system, cloud sync, or network service. Individual notes 
 ## Further reading
 
 - [Development and verification](DEVELOPMENT.md)
-- [Frontend performance measurements](artifacts/large-note-performance.md)
-- [Actual macOS performance measurements](artifacts/native-performance.md)
+- [Frontend performance measurements](PERFORMANCE.md#frontend-benchmark)
+- [Actual macOS performance measurements](PERFORMANCE.md#native-macos-benchmark)
 - [Tauri](https://v2.tauri.app/) and [Tiptap](https://tiptap.dev/docs/editor/introduction)
