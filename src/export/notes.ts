@@ -21,7 +21,7 @@ const assetName = (attachment: Attachment) => {
 };
 const mdEscape = (text: string) => text.replace(/([\\`*_{}[\]<>#|])/g, '\\$1');
 
-async function resources(note: Note) {
+async function resources(note: Note, format: ExportFormat) {
   const files = new Map<string, { attachment: Attachment; blob: Blob; name: string; url: string }>();
   const drawings = new Map<string, { drawing: Drawing; blob: Blob; name: string; url: string }>();
   const attachments: Attachment[] = [], drawingNodes: JSONContent[] = [];
@@ -29,20 +29,23 @@ async function resources(note: Note) {
   visit(note.content);
   for (const attachment of attachments) {
     if (files.has(attachment.id)) continue;
-    const blob = await storage.attachmentBlob(attachment);
-    files.set(attachment.id, { attachment, blob, name: assetName(attachment), url: await dataUrl(blob) });
+    // PDF/DOCX only embed pictures; do not load or base64-encode large audio
+    // and video merely to export their filenames. Markdown retains every asset.
+    const picture = attachment.mime.startsWith('image/');
+    const blob = format === 'markdown' || picture ? await storage.attachmentBlob(attachment) : new Blob();
+    files.set(attachment.id, { attachment, blob, name: assetName(attachment), url: picture && (format === 'pdf' || format === 'wechat') ? await dataUrl(blob) : '' });
   }
   const ink = note.content.attrs?.pageInk as Drawing | undefined;
   for (const node of drawingNodes) {
     if (!node.attrs?.document?.background && ink?.legacyIds?.includes(node.attrs?.id)) continue;
     const drawing = node.attrs!.document as Drawing;
-    const background = drawing.background ? await image(files.get(drawing.background.id)!.blob) : undefined;
-    const blob = await drawingPng(drawing, background);
-    drawings.set(node.attrs!.id, { drawing, blob, name: `${node.attrs!.id}.png`, url: await dataUrl(blob) });
+    const background = drawing.background && format !== 'pdf' && format !== 'wechat' ? await image(files.get(drawing.background.id)!.blob) : undefined;
+    const blob = format === 'pdf' || format === 'wechat' ? new Blob() : await drawingPng(drawing, background);
+    drawings.set(node.attrs!.id, { drawing, blob, name: `${node.attrs!.id}.png`, url: '' });
   }
-  if (ink?.strokes.length) {
+  if (ink?.strokes.length && format !== 'pdf' && format !== 'wechat') {
     const blob = await drawingPng(ink);
-    drawings.set('page-ink', { drawing: ink, blob, name: 'markup.png', url: await dataUrl(blob) });
+    drawings.set('page-ink', { drawing: ink, blob, name: 'markup.png', url: '' });
   }
   return { files, drawings };
 }
@@ -165,7 +168,7 @@ async function pdfHTML(note: Note, editor: Editor, assets: Resources) {
       const png = document.createElement('img'); png.src = output.toDataURL('image/png'); png.style.cssText = target.style.cssText; png.alt = t('Drawing'); target.replaceWith(png);
     }
   }
-  clone.querySelectorAll('.revision-outline-layer,.document-bottom-space,.image-markup-action,.trash-banner').forEach(element => element.remove());
+  clone.querySelectorAll('.revision-outline-layer,.document-bottom-space,.image-markup-action,.trash-banner,.note-recording-host').forEach(element => element.remove());
   clone.querySelectorAll('.media-attachment').forEach(element => { const label = element.querySelector('button')?.textContent ?? t('Attachment'); element.replaceChildren(document.createTextNode(label)); });
   clone.querySelectorAll('button').forEach(button => { const block = document.createElement('div'); block.style.cssText = button.style.cssText; block.append(...button.childNodes); button.replaceWith(block); });
   clone.querySelectorAll('[contenteditable]').forEach(element => element.removeAttribute('contenteditable'));
@@ -174,9 +177,10 @@ async function pdfHTML(note: Note, editor: Editor, assets: Resources) {
   return { width: page.clientWidth, html: `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none';img-src data:;style-src 'unsafe-inline'"><title>${note.title.replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]!))}</title><style>*{box-sizing:border-box}html,body{margin:0;background:white;color:#222}img{max-width:100%}table{break-inside:auto}tr{break-inside:avoid}h1,h2,h3{break-after:avoid}p{orphans:2;widows:2}a{color:#245b9a}input,svg{display:none}</style></head><body>${clone.outerHTML}</body></html>` };
 }
 async function browserPDF(html: string, width: number) {
-  const frame = document.createElement('iframe'); frame.style.cssText = `position:fixed;left:-20000px;top:0;width:${width}px;height:900px;border:0`; frame.srcdoc = html; document.body.append(frame);
+  const frame = document.createElement('iframe'); frame.style.cssText = `position:fixed;left:-20000px;top:0;width:${width}px;height:900px;border:0`; const loaded = new Promise<void>(resolve => frame.onload = () => resolve());
+  frame.srcdoc = html; document.body.append(frame);
   try {
-    await new Promise<void>(resolve => frame.onload = () => resolve());
+    await loaded;
     const doc = frame.contentDocument!; await doc.fonts.ready;
     await Promise.all(Array.from(doc.images).map(img => img.decode().catch(() => undefined)));
     const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas'), import('jspdf')]);
@@ -192,7 +196,7 @@ async function browserPDF(html: string, width: number) {
   } finally { frame.remove(); }
 }
 export async function buildNoteExport(note: Note, format: ExportFormat, editor: Editor): Promise<NoteExport> {
-  const assets = await resources(note), name = safeName(note.title);
+  const assets = await resources(note, format), name = safeName(note.title);
   if (format === 'markdown') return { name: `${name}.md`, format, data: Array.from(new TextEncoder().encode(markdown(note.content, assets, `${name}.assets`))), assets: await Promise.all([...assets.files.values(), ...assets.drawings.values()].map(async item => ({ name: item.name, data: await bytes(item.blob) }))) };
   if (format === 'docx') return { name: `${name}.docx`, format, data: await bytes(await docx(note, assets)), assets: [] };
   const snapshot = await pdfHTML(note, editor, assets);

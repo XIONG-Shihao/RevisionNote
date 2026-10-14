@@ -1,5 +1,5 @@
 import { t, useI18n, getLocale, wordCount } from '../i18n';
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, useCallback, useMemo, type CSSProperties } from 'react';
 import { EditorContent, useEditor, type Editor, type JSONContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { TaskList, TaskItem } from '@tiptap/extension-list';
@@ -15,6 +15,7 @@ import type { Drawing } from '../drawing/model';
 import { useSystemNoteFont } from '../zoom';
 import type { Note } from '../types';
 import { RevisionOutlines } from '../revisions/RevisionOutlines';
+import { NoteLinks, type LinkTarget } from './NoteLinks';
 import { sectionsOf } from '../revisions/model';
 
 const ListStyle = Extension.create({
@@ -37,15 +38,20 @@ interface Props {
   markupActive: boolean;
   onChange: (id: string, content: JSONContent, text: string, metadataOnly?: boolean) => void;
   onReady: (editor: Editor | null) => void;
+  onRecordingHost: (host: HTMLDivElement | null) => void;
   onFiles: (files: File[], editor: Editor) => void;
 }
 
-export function NoteEditor({ note, zoom, now, readOnly, disabled, markupActive, onChange, onReady, onFiles }: Props) {
+export function NoteEditor({ note, zoom, now, readOnly, disabled, markupActive, onChange, onReady, onFiles, onRecordingHost }: Props) {
   const locale = useI18n();
   const systemFont = useSystemNoteFont();
+  const words = useMemo(() => wordCount(note.text), [note.text, locale]);
   const filesHandler = useRef(onFiles);
   filesHandler.current = onFiles;
   const editorRef = useRef<Editor | null>(null);
+  const [linkTarget, setLinkTarget] = useState<LinkTarget | null>(null);
+  const closeLink = useCallback(() => setLinkTarget(null), []);
+  useEffect(closeLink, [readOnly, disabled, closeLink]);
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ heading: { levels: [1, 2, 3] }, link: { openOnClick: false }, trailingNode: { notAfter: ['paragraph'] } }),
@@ -58,7 +64,21 @@ export function NoteEditor({ note, zoom, now, readOnly, disabled, markupActive, 
     content: note.content,
     editable: !readOnly,
     editorProps: {
-      attributes: { class: 'note-document', 'aria-label': t("Note body"), role: 'textbox', 'aria-multiline': 'true', spellcheck: 'true' },
+      attributes: { class: 'note-document', 'aria-label': t("Note body"), role: 'textbox', 'aria-multiline': 'true', 'data-note-id': note.id, spellcheck: 'true' },
+      handleDOMEvents: {
+        contextmenu: (view, event) => {
+          const current = editorRef.current;
+          if (!current?.isEditable || markupActive || !(event.target instanceof Element) || event.target.closest('.attachment-node,[data-node-view-wrapper]')) return false;
+          event.preventDefault();
+          const position = view.posAtCoords({ left: event.clientX, top: event.clientY });
+          const selection = view.state.selection;
+          if (position && (selection.empty || position.pos < selection.from || position.pos > selection.to)) current.commands.setTextSelection(position.pos);
+          if (current.isActive('link')) current.commands.extendMarkRange('link');
+          const { from, to } = current.state.selection;
+          setLinkTarget({ x: event.clientX, y: event.clientY, from, to, href: current.getAttributes('link').href ?? '' });
+          return true;
+        },
+      },
       handlePaste: (_view, event) => {
         const files = Array.from(event.clipboardData?.files ?? []);
         if (!files.length || !editorRef.current || readOnly) return false;
@@ -105,6 +125,20 @@ export function NoteEditor({ note, zoom, now, readOnly, disabled, markupActive, 
     return () => { editorRef.current = null; onReady(null); };
   }, [editor, onReady]);
 
+  useEffect(() => {
+    if (!editor) return;
+    const shortcut = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k' || !editor.isFocused || !editor.isEditable) return;
+      event.preventDefault();
+      if (editor.isActive('link')) editor.commands.extendMarkRange('link');
+      const { from, to } = editor.state.selection;
+      const box = editor.view.dom.getBoundingClientRect();
+      setLinkTarget({ x: box.left + 20, y: box.top + 20, from, to, href: editor.getAttributes('link').href ?? '' });
+    };
+    document.addEventListener('keydown', shortcut);
+    return () => document.removeEventListener('keydown', shortcut);
+  }, [editor]);
+
   const ink = note.content.attrs?.pageInk as Drawing | null;
   return <div className="note-surface"><div className={`document-scroll ${markupActive ? 'markup-open' : ''}`}>
     <div className="note-page" data-zoom={zoom} data-system-font-size={systemFont.size} style={{ zoom: zoom / 100, '--note-base-font-size': systemFont.size, '--note-system-font': systemFont.family, '--saved-ink-height': `${ink?.height ?? 0}px` } as CSSProperties}>
@@ -117,5 +151,5 @@ export function NoteEditor({ note, zoom, now, readOnly, disabled, markupActive, 
       <RevisionOutlines editor={editor} sections={sectionsOf(note.content)} now={now} zoom={zoom} paused={readOnly} />
       {ink && <PageInkPreview drawing={ink} />}
     </div>
-  </div><span className="note-word-count" title={t("{count} words", { count: wordCount(note.text) })}>{t("{count} words", { count: wordCount(note.text) })}</span></div>;
+  </div><div ref={onRecordingHost} className="note-recording-host" />{linkTarget && editor && <NoteLinks key={`${linkTarget.from}-${linkTarget.to}-${linkTarget.x}-${linkTarget.y}`} editor={editor} target={linkTarget} onClose={closeLink} />}<span className="note-word-count" title={t("{count} words", { count: words })}>{t("{count} words", { count: words })}</span></div>;
 }

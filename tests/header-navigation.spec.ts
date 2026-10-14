@@ -152,3 +152,26 @@ test('transparent word count updates while typing and remains at the bottom righ
   await page.locator('.document-scroll').evaluate(e=>e.scrollTop=100000);await expect.poll(()=>page.locator('.document-scroll').evaluate(e=>e.scrollTop)).toBeGreaterThan(1000);await position();
   await page.getByRole('button',{name:'Switch to dark mode'}).click();await position();
 });
+
+test('sidebar toggles never paint tools or share over the search field or away from center', async ({ page }) => {
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await page.setViewportSize({ width: 1080, height: 840 });
+  for (let toggle = 0; toggle < 6; toggle++) {
+    const frames = await page.evaluate(async () => {
+      const samples: { center: number; gap: number; overlaps: boolean }[] = [];
+      const button = document.querySelector<HTMLButtonElement>('.sidebar-collapsed .show-sidebar') ?? document.querySelector<HTMLButtonElement>('.sidebar-toggle')!;
+      button.click();
+      for (let frame = 0; frame < 8; frame++) {
+        await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+        const workspace = document.querySelector('.workspace')!.getBoundingClientRect();
+        const pill = document.querySelector('.toolbar-pill')!.getBoundingClientRect();
+        const share = document.querySelector('.share-trigger')!.getBoundingClientRect();
+        const search = document.querySelector('.search-field')!.getBoundingClientRect();
+        samples.push({ center: Math.abs(pill.left + pill.width / 2 - workspace.left - workspace.width / 2), gap: share.left - pill.right, overlaps: search.top < share.bottom && search.bottom > share.top && search.left < share.right });
+      }
+      return samples;
+    });
+    for (const frame of frames) { expect(frame.center).toBeLessThan(1); expect(frame.gap).toBeGreaterThanOrEqual(11); expect(frame.overlaps).toBe(false); }
+  }
+  expect(errors).toEqual([]);
+});

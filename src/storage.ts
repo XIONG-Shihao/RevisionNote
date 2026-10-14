@@ -87,6 +87,10 @@ export const storage = {
     if (!stored) throw new Error('This attachment could not be found.');
     return stored.file ?? new Blob([stored.data], { type: attachment.mime });
   },
+  async openLink(url: string): Promise<void> {
+    if (desktop) return invoke('open_link', { url });
+    window.open(url, '_blank', 'noopener,noreferrer');
+  },
   async openAttachment(attachment: Attachment): Promise<void> {
     if (desktop) return invoke('open_attachment', { id: attachment.id });
     const url = URL.createObjectURL(await this.attachmentBlob(attachment));

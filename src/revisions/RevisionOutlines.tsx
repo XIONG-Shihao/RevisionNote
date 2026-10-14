@@ -12,7 +12,7 @@ export function RevisionOutlines({ editor, sections, now, zoom, paused }: { edit
   const layer = useRef<HTMLDivElement>(null);
   const [boxes, setBoxes] = useState<Box[]>([]);
   useLayoutEffect(() => {
-    if (!editor || editor.isDestroyed || paused) { setBoxes([]); return; }
+    if (!editor || editor.isDestroyed || paused || !sections.some(section => sectionUrgency(section, now) !== 'upcoming')) { setBoxes(previous => previous.length ? [] : previous); return; }
     const page = layer.current!.closest('.note-page') as HTMLElement;
     const bodyDom = editor.view.dom;
     let frame = 0;
@@ -57,6 +57,7 @@ export function RevisionOutlines({ editor, sections, now, zoom, paused }: { edit
     const schedule = () => { if (!frame) frame = requestAnimationFrame(measure); };
     measure();
     const resize = new ResizeObserver(schedule); resize.observe(page); resize.observe(bodyDom);
+    resize.observe(page.querySelector('.note-page-content')!);
     const mutations = new MutationObserver(schedule); mutations.observe(bodyDom, { childList: true, subtree: true, attributes: true, characterData: true });
     editor.on('transaction', schedule); window.addEventListener('resize', schedule); bodyDom.addEventListener('load', schedule, true);
     return () => { cancelAnimationFrame(frame); resize.disconnect(); mutations.disconnect(); editor.off('transaction', schedule); window.removeEventListener('resize', schedule); bodyDom.removeEventListener('load', schedule, true); };

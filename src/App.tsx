@@ -1,6 +1,7 @@
 import { t, useI18n, countText, errorText } from './i18n';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { Editor, JSONContent } from '@tiptap/react';
+import { getText, getTextSerializersFromSchema } from '@tiptap/core';
 import { invoke } from '@tauri-apps/api/core';
 import { Search, X, PanelLeft, Check, LoaderCircle, AlertCircle, FileText, SquarePen, Bell } from 'lucide-react';
 import { desktop, SaveQueue, storage, type SaveStatus } from './storage';
@@ -11,7 +12,7 @@ import { initialZoom, saveZoom, MIN_ZOOM, MAX_ZOOM } from './zoom';
 import { useSidebarWidth } from './sidebar';
 import { SidebarResizer } from './components/SidebarResizer';
 import { groupNotes, notePreview, shortDate } from './dates';
-import type { Note } from './types';
+import type { Note, Attachment } from './types';
 import { createWelcome } from './welcome';
 import { Toolbar } from './components/Toolbar';
 import { NoteEditor } from './components/NoteEditor';
@@ -22,7 +23,7 @@ import { preparePageInk } from './drawing/PageInk';
 import { RevisionPanel } from './revisions/RevisionPanel';
 import { writeSections } from './revisions/RevisionSections';
 import { revisionSummary, preserveCompletionDates, type RevisionSection } from './revisions/model';
-import { AudioRecorder } from './components/AudioRecorder';
+import { AudioRecorder, type AudioRecorderHandle } from './components/AudioRecorder';
 import { buildNoteExport, type ExportFormat } from './export/notes';
 
 export default function App() {
@@ -35,6 +36,7 @@ export default function App() {
   const [notes, setNotes] = useState<Note[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editor, setEditor] = useState<Editor | null>(null);
+  const liveEditor = useRef<Editor | null>(null);
   const [search, setSearch] = useState('');
   const [trash, setTrash] = useState(false);
   const [zoom, setZoom] = useState(initialZoom);
@@ -54,7 +56,14 @@ export default function App() {
   const [status, setStatus] = useState<SaveStatus>('saved');
   const [busy, setBusy] = useState(false);
   const [attaching, setAttaching] = useState(false);
-  const [recording, setRecording] = useState<Editor | null>(null);
+  const [recording, setRecording] = useState<{ noteId: string; schema: Editor['schema']; attachment?: Attachment; inserted?: boolean } | null>(null);
+  const recordingRef = useRef(recording); recordingRef.current = recording;
+  const audioRef = useRef<AudioRecorderHandle>(null);
+  const [recordingHost, setRecordingHost] = useState<HTMLElement | null>(null);
+  const finishRecording = () => audioRef.current?.finish() ?? Promise.resolve();
+  useEffect(() => {
+    if (recording && (selectedId !== recording.noteId || trash)) void finishRecording().catch(reportError);
+  }, [selectedId, trash, recording]);
   const [wechatHelp, setWechatHelp] = useState(false);
   const [revisionView, setRevisionView] = useState<'sections' | 'reminders' | null>(null);
   const [now, setNow] = useState(Date.now());
@@ -135,7 +144,7 @@ export default function App() {
 
   useEffect(() => {
     const beforeUnload = (event: BeforeUnloadEvent) => {
-      if (queue.current!.hasPending || busyRef.current) { event.preventDefault(); event.returnValue = ''; }
+      if (queue.current!.hasPending || busyRef.current || recordingRef.current) { event.preventDefault(); event.returnValue = ''; }
     };
     window.addEventListener('beforeunload', beforeUnload);
     let disposed = false;
@@ -146,7 +155,7 @@ export default function App() {
       const cleanup = await window.onCloseRequested(async event => {
         event.preventDefault();
         if (busyRef.current) { setToast({ key: "Please wait for the current operation to finish." }); return; }
-        try { markupFlush.current?.(); await queue.current!.flush(); await window.destroy(); }
+        try { markupFlush.current?.(); await finishRecording(); await queue.current!.flush(); await window.destroy(); }
         catch { /* Keep the window open so unsaved changes can be retried. */ }
       });
       if (disposed) cleanup(); else unlisten = cleanup;
@@ -154,7 +163,7 @@ export default function App() {
     if (desktop) void import('@tauri-apps/api/event').then(async ({ listen }) => {
       const cleanup = await listen('request-quit', async () => {
         if (busyRef.current) { setToast({ key: "Please wait for the current operation to finish." }); return; }
-        try { markupFlush.current?.(); await queue.current!.flush(); await invoke('quit_application'); }
+        try { markupFlush.current?.(); await finishRecording(); await queue.current!.flush(); await invoke('quit_application'); }
         catch { /* A failed save keeps the app open. */ }
       });
       if (disposed) cleanup(); else unlistenQuit = cleanup;
@@ -168,6 +177,7 @@ export default function App() {
     setBusy(true);
     busyRef.current = true;
     try {
+      await finishRecording();
       await queue.current!.flush();
       const note = await storage.create();
       setNotes(notes => [note, ...notes]);
@@ -216,7 +226,7 @@ export default function App() {
   };
 
   const onReady = useCallback((editor: Editor | null) => {
-    setEditor(editor);
+    liveEditor.current = editor; setEditor(editor);
     if (editor && editor.isEmpty) requestAnimationFrame(() => { if (!editor.isDestroyed) editor.chain().focus().setHeading({ level: 1 }).run(); });
   }, []);
 
@@ -263,13 +273,38 @@ export default function App() {
 
   const startRecording = () => {
     if (!editor || !selected || trash || busyRef.current) return;
-    closeDrawing(); setBusy(true); busyRef.current = true; setRecording(editor);
+    if (recordingRef.current) { if (recordingRef.current.noteId !== selected.id) setToast({ key: 'Please wait for the current operation to finish.' }); return; }
+    closeDrawing(); setRecording({ noteId: selected.id, schema: editor.schema });
   };
-  const closeRecording = () => { setRecording(null); setBusy(false); busyRef.current = false; };
+  const closeRecording = () => { recordingRef.current = null; setRecording(null); };
+  const attachRecording = async (file: File) => {
+    const session = recordingRef.current;
+    if (!session) return;
+    if (!session.inserted) {
+      const previous = notesRef.current.find(note => note.id === session.noteId);
+      if (!previous || previous.deletedAt) throw new Error('This note no longer exists or is in Recently Deleted');
+      const attachment = session.attachment ?? await storage.attach(session.noteId, file);
+      session.attachment = attachment;
+      const nodes: JSONContent[] = [{ type: 'attachment', attrs: attachment }, { type: 'paragraph' }];
+      const target = liveEditor.current;
+      if (target && !target.isDestroyed && target.view.dom.isConnected && target.view.dom.dataset.noteId === session.noteId) target.commands.insertContentAt(target.state.doc.content.size, nodes);
+      else {
+        // Use the latest text and metadata, never the snapshot from recording start.
+        const latest = notesRef.current.find(note => note.id === session.noteId)!;
+        const content = { ...latest.content, content: [...(latest.content.content ?? []), ...nodes] };
+        const document = session.schema.nodeFromJSON(content);
+        onChange(session.noteId, content, getText(document, { blockSeparator: '\n', textSerializers: getTextSerializersFromSchema(session.schema) }));
+      }
+      session.inserted = true;
+    }
+    await queue.current!.flush();
+    setToast({ key: 'Attachment added' });
+  };
   const shareNote = async (format: ExportFormat) => {
     if (!selected || !editor || editor.isDestroyed || busyRef.current) return;
     closeDrawing(); setBusy(true); busyRef.current = true; setError('');
     try {
+      await finishRecording();
       await queue.current!.flush();
       const note = notesRef.current.find(note => note.id === selected.id)!;
       const exported = await buildNoteExport(note, format, editor);
@@ -285,6 +320,7 @@ export default function App() {
     dismissNoteMenu(); closeDrawing();
     setBusy(true); busyRef.current = true;
     try {
+      if (recordingRef.current?.noteId === id) await finishRecording();
       await queue.current!.flush();
       const current = notesRef.current.find(note => note.id === id)!;
       const deleted = !current.deletedAt;
@@ -398,7 +434,7 @@ export default function App() {
       {collapsed && <button className="icon-button show-sidebar" aria-label={t("Show sidebar")} onClick={() => setCollapsed(false)}><PanelLeft size={22} strokeWidth={1.6} /></button>}
       <Toolbar editor={editor} disabled={busy || attaching || loading || !!loadError} readOnly={trash} markupActive={!!markup} hasInk={!!selected?.content.attrs?.pageInk} onNew={() => void createNote()} onAttach={() => void chooseAttachments()} onPhotos={() => void chooseAttachments(true)} onRecord={startRecording} onShare={format => void shareNote(format)} onMarkup={startMarkup} onRevisions={() => { closeDrawing(); setRevisionView(view => view === 'sections' ? null : 'sections'); }} revisionsActive={revisionView === 'sections'} revisionCounts={selectedRevisionCounts} search={searchControl} />
       <div className="editor-with-revisions">
-      {loadError ? <div className="workspace-empty"><AlertCircle size={32} /><h2>{t("Couldn’t open your notes")}</h2><p>{errorText(loadError)}</p><button className="primary-button" onClick={() => void load()}>{t("Try again")}</button></div> : selected ? <NoteEditor key={`${selected.id}-${trash}`} note={selected} zoom={zoom} now={now} readOnly={trash} disabled={busy} markupActive={!!markup} onChange={onChange} onReady={onReady} onFiles={(files, editor) => { closeDrawing(); void handleFiles(files, editor); }} /> : <div className="workspace-empty">
+      {loadError ? <div className="workspace-empty"><AlertCircle size={32} /><h2>{t("Couldn’t open your notes")}</h2><p>{errorText(loadError)}</p><button className="primary-button" onClick={() => void load()}>{t("Try again")}</button></div> : selected ? <NoteEditor key={`${selected.id}-${trash}`} note={selected} zoom={zoom} now={now} readOnly={trash} disabled={busy} markupActive={!!markup} onRecordingHost={setRecordingHost} onChange={onChange} onReady={onReady} onFiles={(files, editor) => { closeDrawing(); void handleFiles(files, editor); }} /> : <div className="workspace-empty">
         {loading ? <LoaderCircle size={28} className="spin" /> : <><div className="empty-note-icon"><SquarePen size={36} strokeWidth={1.2} /></div><h2>{search ? t("No notes found") : trash ? t("Nothing to recover") : t("Room for a new thought")}</h2><p>{search ? t("No notes match “{query}”.", { query: search }) : trash ? t("Your deleted notes will stay here until you restore them.") : t("Start a note. See where it takes you.")}</p>{!trash && !search && <button className="primary-button" onClick={() => void createNote()}>{t("Create a note")} <span>⌘ N</span></button>}</>}
       </div>}
       {revisionView && <RevisionPanel notes={notes} note={selected} editor={editor} view={revisionView} disabled={busy || attaching || loading} now={now} onClose={() => setRevisionView(null)} onOpen={id => { closeDrawing(); setTrash(false); setSearch(''); setSelectedId(id); }} onSave={saveSections} />}
@@ -406,7 +442,7 @@ export default function App() {
       {markup && <DrawingEditor key={markup.id} editor={markup.editor} drawingId={markup.id} draft={!!markup.draft} page={!!markup.page} initial={markup.drawing} readOnly={markup.readOnly} onChange={saveDrawing} onClose={closeDrawing} onExportBusy={setBusy} registerFlush={registerMarkupFlush} />}
     </main>
     <input type="file" ref={inputRef} className="file-input" aria-label={t("Choose attachments")} multiple onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ''; if (files.length && editor) void handleFiles(files, editor); }} />
-    {recording && <AudioRecorder onClose={closeRecording} onAttach={file => { const target = recording; closeRecording(); void handleFiles([file], target); }} />}
+    {recording && <AudioRecorder ref={audioRef} host={selectedId === recording.noteId && !trash ? recordingHost : null} onClose={closeRecording} onAttach={attachRecording} />}
     {wechatHelp && <div className="modal-backdrop"><section className="audio-recorder" role="dialog" aria-modal="true" aria-label={t('Send PDF to WeChat')}><h2>{t('PDF is ready')}</h2><p>{desktop ? t('The PDF file is copied. In WeChat, choose a chat, press ⌘V, then send the file.') : t('The PDF was downloaded. Open WeChat, choose a chat, and attach the PDF to send it.')}</p><button autoFocus className="primary-button" onClick={() => setWechatHelp(false)}>{t('Done')}</button></section></div>}
     {noteMenu && <NoteContextMenu target={noteMenu} deleted={trash} onClose={dismissNoteMenu} onAction={() => void toggleDeleted(noteMenu.id)} />}
     {error && <div className="error-banner" role="alert"><AlertCircle size={17} /><span>{errorText(error)}</span>{status === 'error' && <button onClick={() => void queue.current!.flush().then(() => setError('')).catch(() => undefined)}>{t("Retry save")}</button>}<button className="icon-button" aria-label={t("Dismiss error")} onClick={() => setError('')}><X size={15} /></button></div>}

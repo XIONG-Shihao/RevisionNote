@@ -198,7 +198,10 @@ async fn native_audio(
         let data = std::fs::read(&path).map_err(|e| e.to_string());
         let _ = std::fs::remove_dir_all(&directory);
         let data = data?;
-        if data.is_empty() || data.len() > store::MAX_ATTACHMENT_SIZE {
+        if data.is_empty() {
+            return Err("No audio was recorded. Please try again.".into());
+        }
+        if data.len() > store::MAX_ATTACHMENT_SIZE {
             return Err("Recording exceeds 20 MB. Try a shorter recording.".into());
         }
         return Ok(serde_json::json!({"data":data}));
@@ -277,6 +280,18 @@ async fn open_attachment(
         .map_err(|e| e.to_string())
 }
 
+#[tauri::command]
+fn open_link(app: tauri::AppHandle, url: String) -> Result<(), String> {
+    let parsed = tauri::Url::parse(&url)
+        .map_err(|_| "Enter a valid web, email, or telephone link.".to_string())?;
+    if !matches!(parsed.scheme(), "http" | "https" | "mailto" | "tel") {
+        return Err("Enter a valid web, email, or telephone link.".to_string());
+    }
+    app.opener()
+        .open_url(parsed.as_str(), None::<&str>)
+        .map_err(|error| error.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -303,6 +318,7 @@ pub fn run() {
             export::export_note,
             read_attachment,
             open_attachment,
+            open_link,
             export_drawing,
             quit_application
         ])

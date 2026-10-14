@@ -1,5 +1,5 @@
 import { t, useI18n } from '../i18n';
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useToolbarLayout } from './useToolbarLayout';
 import type { Editor } from '@tiptap/react';
 import { ALargeSmall, SquarePen, ListChecks, Table2, Paperclip, PenTool, Bold, Italic, Underline, Strikethrough, Highlighter, Check, ChevronDown, Trash2, Plus, Minus, Bell, Share, Image, Mic, FileText } from 'lucide-react';
@@ -36,7 +36,7 @@ export function Toolbar({ editor, disabled, readOnly, onNew, onAttach, onPhotos,
   const headerRef = useRef<HTMLElement>(null);
   const rightRef = useRef<HTMLDivElement>(null);
   const shareRef = useRef<HTMLDivElement>(null);
-  const layout = useToolbarLayout(headerRef, menuRef, rightRef, editor);
+  useToolbarLayout(headerRef, menuRef, rightRef, editor);
   const unavailable = disabled || !editor || readOnly;
 
   useEffect(() => {
@@ -69,7 +69,7 @@ export function Toolbar({ editor, disabled, readOnly, onNew, onAttach, onPhotos,
       <span className="style-check">{active && <Check size={15} />}</span><span className="style-label">{marker}{label}</span>
     </button>;
 
-  return <header ref={headerRef} className={`editor-toolbar ${layout.wrapped ? 'toolbar-wrapped' : ''}`} style={{ '--toolbar-center': layout.center ? `${layout.center}px` : '50%', '--tools-max-width': `${layout.width}px`, '--toolbar-right-max': `${layout.rightWidth}px` } as CSSProperties} data-tauri-drag-region>
+  return <header ref={headerRef} className="editor-toolbar" data-tauri-drag-region>
     <button className="icon-button new-button" onClick={onNew} disabled={disabled} title={t("New note (⌘N / Ctrl+N)")} aria-label={t("New note")}><SquarePen size={22} strokeWidth={1.65} /></button>
     <div className="toolbar-controls" ref={menuRef}>
       <div className="toolbar-pill">
@@ -143,7 +143,7 @@ export function Toolbar({ editor, disabled, readOnly, onNew, onAttach, onPhotos,
         </>}
       </div>}
     </div>
-    <div ref={shareRef} className="toolbar-share" style={{ left: `calc(${layout.center}px + ${layout.width / 2}px + 12px)` }}>
+    <div ref={shareRef} className="toolbar-share">
       <button className={`icon-button share-trigger ${menu === 'share' ? 'active' : ''}`} aria-label={t('Share note')} title={t('Share note')} aria-haspopup="menu" aria-expanded={menu === 'share'} disabled={disabled || !editor} onClick={() => setMenu(menu === 'share' ? null : 'share')}><Share size={21} strokeWidth={1.65} /></button>
       {menu === 'share' && <div className="popover share-popover" role="menu" aria-label={t('Share note')}>
         {(['markdown', 'docx', 'pdf', 'wechat'] as const).map(format => <button key={format} className="table-option" role="menuitem" onClick={() => { setMenu(null); onShare(format); }}><FileText size={16} />{t({ markdown: 'Save as Markdown', docx: 'Save as DOCX', pdf: 'Save as PDF', wechat: 'Send PDF to WeChat' }[format])}</button>)}

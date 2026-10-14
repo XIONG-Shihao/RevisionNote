@@ -438,5 +438,15 @@
   "Recording reached 20 MB and stopped automatically.": "录音已达到 20 MB，并自动停止。",
   "Done": "完成",
   "Invalid recording ID": "录音编号无效",
-  "Invalid recording request": "录音请求无效"
+  "Invalid recording request": "录音请求无效",
+  "Saving recording…": "正在保存录音…",
+  "Insert link": "插入链接",
+  "Edit link": "编辑链接",
+  "Open link": "打开链接",
+  "Remove link": "移除链接",
+  "Link address": "链接地址",
+  "Text to display": "显示文字",
+  "Save link": "保存链接",
+  "Text actions": "文字操作",
+  "Enter a valid web, email, or telephone link.": "请输入有效的网址、电子邮件或电话链接。"
 }

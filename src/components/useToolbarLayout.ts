@@ -1,9 +1,9 @@
-import { useLayoutEffect, useState, type RefObject } from 'react';
+import { useLayoutEffect, useRef, type RefObject } from 'react';
 
-// Center on the whole note workspace; opening panels never moves the toolbar.
-// If the right-hand controls would overlap it, give them their own row.
+// ResizeObserver runs before paint. Apply geometry directly in that callback:
+// scheduling React state here would leave one frame using the previous width.
 export function useToolbarLayout(header: RefObject<HTMLElement | null>, tools: RefObject<HTMLDivElement | null>, right: RefObject<HTMLDivElement | null>, editor: unknown) {
-  const [layout, setLayout] = useState({ center: 0, width: 300, rightWidth: 340, wrapped: false });
+  const measureRef = useRef<() => void>(() => undefined);
   useLayoutEffect(() => {
     const element = header.current;
     if (!element || !tools.current || !right.current) return;
@@ -12,23 +12,28 @@ export function useToolbarLayout(header: RefObject<HTMLElement | null>, tools: R
     const search = right.current.querySelector<HTMLElement>('.search-field')!;
     const measure = () => {
       const frame = element.getBoundingClientRect();
-      const center = frame.width / 2;
-      const shareSpace = 52;
+      const center = frame.width / 2, shareSpace = 52;
       const padding = parseFloat(getComputedStyle(element).paddingRight);
       const left = fresh.getBoundingClientRect().right - frame.left;
       const available = Math.max(40, 2 * Math.min(center - left - 8, frame.width - padding - center - shareSpace));
       const width = Math.min(pill.scrollWidth + 2, available);
       const rightAvailable = frame.width - padding - center - width / 2 - 8 - shareSpace;
-      const rightMinimum = parseFloat(getComputedStyle(search).minWidth);
-      const wrapped = rightMinimum > rightAvailable;
-      const rightWidth = wrapped ? frame.width - padding * 2 : rightAvailable;
-      const next = { center: Math.round(center * 100) / 100, width: Math.round(width * 100) / 100, rightWidth: Math.round(rightWidth * 100) / 100, wrapped };
-      setLayout(previous => previous.center === next.center && previous.width === next.width && previous.rightWidth === next.rightWidth && previous.wrapped === next.wrapped ? previous : next);
+      const wrapped = parseFloat(getComputedStyle(search).minWidth) > rightAvailable;
+      const values = { '--tools-max-width': width, '--tools-width': width, '--toolbar-right-max': wrapped ? frame.width - padding * 2 : rightAvailable };
+      for (const [key, value] of Object.entries(values)) {
+        const px = `${Math.round(value * 100) / 100}px`;
+        if (element.style.getPropertyValue(key) !== px) element.style.setProperty(key, px);
+      }
+      element.classList.toggle('toolbar-wrapped', wrapped);
     };
+    measureRef.current = measure;
     const observer = new ResizeObserver(measure);
-    [element, pill, right.current, fresh, search].forEach(target => { if (target) observer.observe(target); });
+    // Observe the fixed workspace, not the controls whose sizes we change.
+    // Observing those outputs creates ResizeObserver feedback loops.
+    observer.observe(element.parentElement!);
     measure();
-    return () => observer.disconnect();
+    return () => { observer.disconnect(); measureRef.current = () => undefined; };
   }, [header, tools, right, editor]);
-  return layout;
+  // Also measure synchronous changes to text, fonts, and sidebar visibility.
+  useLayoutEffect(() => measureRef.current());
 }

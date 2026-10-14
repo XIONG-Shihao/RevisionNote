@@ -41,13 +41,16 @@ Run `npm run check:i18n` to check catalog coverage, interpolation placeholders, 
 - Search across note titles, text, and inline attachment names.
 - Title, heading, subheading, body, monostyled text, bulleted/dashed/numbered lists, and block quotes.
 - Bold, italic, underline, strikethrough, and highlights in five colors.
+- Select text and right-click **Insert link** to attach a web, email, or telephone address. Right-click an existing link to edit, open, or remove it. **⌘K / Ctrl+K** opens the link menu at the current selection. At a caret, the dialog can insert new display text. Link changes save automatically and support undo/redo.
 - Checklists with nested items and persistent checked states.
 - Editable, resizable tables; add/remove rows and columns, toggle the header row, or delete the table. Tab moves between cells.
 - File attachments and inline images via the attachment button, drag-and-drop, or paste. The native attachment button uses Tauri's dialog API and imports the chosen files directly in Rust. Maximum size: 20 MB per file. Native file cards open a copy in the default application; the browser preview downloads the file.
+- The attachment menu offers **Choose Photo or Video**, **Record Audio**, and **Attach File**. On macOS 13+, media selection uses the Photos library picker. Recording uses the native microphone; a compact control card stays at the bottom of the note body while its text remains editable, without shifting text or page-positioned ink. Stop to preview the recording, then add it; closing the card, switching notes, exporting, or quitting finishes and saves an active recording to its original note. Closing while microphone permission is pending cancels the pending recording. Recordings share the 20 MB attachment limit.
+- A standalone share button exports Markdown (with sibling assets), DOCX, or PDF. The WeChat option prepares a PDF and opens a compose flow or copies the file for pasting into a chat; the user selects the recipient and sends it.
 - Recently Deleted with restoration. Deleted notes are retained indefinitely; permanent deletion is not implemented.
 - Collapsible sidebar, word count, and a first-run welcome note.
 
-The markup palette follows the supplied **Apple Notes for Mac** screenshots. Signature, share, and overflow menus are omitted.
+The markup palette follows the supplied **Apple Notes for Mac** screenshots. Signature and overflow menus are omitted.
 
 ## Revision sections and reminders
 
@@ -134,7 +137,7 @@ On macOS, the database is in:
 
 On other platforms, Tauri uses its platform-specific application data directory. Opening an attachment creates a disposable copy in the application's cache directory. Changes made to that opened copy are not imported back into the note.
 
-Everything stays on this device. There are no accounts, cloud sync, or network services. Drawings can be exported as PNG; whole-note export/backup and database encryption are not implemented. Use normal device backups. When copying the database manually, quit the app first so SQLite can finish its writes.
+Everything stays on this device. There are no accounts, cloud sync, or network services. Drawings can be exported as PNG and individual notes as Markdown, DOCX, or PDF. Whole-database backup and encryption are not implemented. Use normal device backups. When copying the database manually, quit the app first so SQLite can finish its writes.
 
 ## Verify
 

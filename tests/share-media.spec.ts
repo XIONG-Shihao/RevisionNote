@@ -173,3 +173,54 @@ test('WeChat preview prepares a PDF and lets the user choose the recipient witho
   await page.getByRole('button', { name: 'Done', exact: true }).click(); await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(await records(page)).toEqual(before);
 });
+
+test('recording stays inside the body while text remains editable and switching saves audio to its original note', async ({ page }) => {
+  await seed(page); await fakeMicrophone(page);
+  const beforeRecording = await body(page).boundingBox();
+  await page.getByRole('button', { name: 'Attachments', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Record Audio', exact: true }).click();
+  expect((await body(page).boundingBox())!.y).toBe(beforeRecording!.y);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('.note-surface .inline-audio-recorder')).toBeVisible();
+  await page.getByRole('button', { name: 'Start recording', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Stop recording', exact: true })).toBeVisible();
+  await expect(body(page)).toHaveAttribute('contenteditable', 'true');
+  await body(page).press('ControlOrMeta+End'); await body(page).pressSequentially('边录音边编辑，最后补充。');
+  await expect(body(page)).toContainText('边录音边编辑，最后补充。');
+  await page.getByRole('button', { name: 'Open note: A little space for your thoughts', exact: true }).click();
+  await expect(body(page)).toContainText('A little space for your thoughts');
+  await expect.poll(() => page.evaluate(() => (window as any).microphoneTest.stops)).toBe(1);
+  await saved(page);
+  await expect(page.locator('.media-attachment')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Open note: 分享与附件测试', exact: true }).click();
+  await expect(body(page)).toContainText('边录音边编辑，最后补充。');
+  await expect(page.locator('.media-attachment audio')).toHaveCount(1);
+  await page.reload(); await expect(page.locator('.media-attachment audio')).toHaveCount(1);
+  await expect(body(page)).toContainText('边录音边编辑，最后补充。');
+});
+
+test('closing an active recording saves it once, preserves edits and releases the microphone', async ({ page }) => {
+  await seed(page); await fakeMicrophone(page);
+  await page.getByRole('button', { name: 'Attachments', exact: true }).click(); await page.getByRole('menuitem', { name: 'Record Audio', exact: true }).click();
+  await page.getByRole('button', { name: 'Start recording', exact: true }).click(); await expect(page.getByRole('button', { name: 'Stop recording', exact: true })).toBeVisible();
+  await body(page).press('ControlOrMeta+End'); await body(page).pressSequentially('保留编辑');
+  await page.getByRole('button', { name: 'Close audio recorder', exact: true }).click();
+  await expect(page.locator('.inline-audio-recorder')).toHaveCount(0); await saved(page);
+  await expect(page.locator('.media-attachment audio')).toHaveCount(1); await expect(body(page)).toContainText('保留编辑');
+  expect(await page.evaluate(() => (window as any).microphoneTest.stops)).toBe(1);
+});
+
+test('empty recordings report an error and release the microphone without changing content', async ({ page }) => {
+  await seed(page); await fakeMicrophone(page);
+  await page.evaluate(() => {
+    const original = (window as any).MediaRecorder.prototype.stop;
+    (window as any).MediaRecorder.prototype.stop = function () { this.ondataavailable = undefined; original.call(this); };
+  });
+  const before = await records(page);
+  await page.getByRole('button', { name: 'Attachments', exact: true }).click(); await page.getByRole('menuitem', { name: 'Record Audio', exact: true }).click();
+  await page.getByRole('button', { name: 'Start recording', exact: true }).click(); await expect(page.getByRole('button', { name: 'Stop recording', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Stop recording', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('No audio was recorded');
+  expect(await page.evaluate(() => (window as any).microphoneTest.stops)).toBe(1);
+  expect(await records(page)).toEqual(before);
+});

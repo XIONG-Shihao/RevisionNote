@@ -42,8 +42,13 @@ export function errorText(error: unknown): string {
   if (entry) return clean.slice(0, -entry.length) + t(entry);
   return locale === 'zh-CN' ? `${t('The operation could not be completed.')} ${clean}` : clean;
 }
+const segmenters = new Map<Locale, Intl.Segmenter>();
 export function wordCount(text: string) {
   // Intl.Segmenter counts Chinese words as well as whitespace-delimited languages.
-  return Array.from(new Intl.Segmenter(locale, { granularity: 'word' }).segment(text)).filter(part => part.isWordLike).length;
+  let segmenter = segmenters.get(locale);
+  if (!segmenter) { segmenter = new Intl.Segmenter(locale, { granularity: 'word' }); segmenters.set(locale, segmenter); }
+  let count = 0;
+  for (const part of segmenter.segment(text)) if (part.isWordLike) count++;
+  return count;
 }
 if (typeof document !== 'undefined') { document.documentElement.lang = locale; document.title = t('Revision Notes'); }
