@@ -2,6 +2,7 @@ import { t, getLocale } from './i18n';
 import { preserveCompletionDates } from './revisions/model';
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { EMPTY_CONTENT, MAX_ATTACHMENT_SIZE, type Attachment, type Note } from './types';
+import type { NoteExport } from './export/notes';
 
 export const desktop = isTauri();
 let browserDatabase: Promise<IDBDatabase> | undefined;
@@ -97,6 +98,26 @@ export const storage = {
   },
   async pickAttachments(noteId: string): Promise<{ attachments: Attachment[]; errors: string[] }> {
     return invoke('pick_attachments', { noteId, locale: getLocale() });
+  },
+  async pickPhotos(noteId: string): Promise<{ attachments: Attachment[]; errors: string[] }> {
+    return invoke('pick_photos', { noteId, locale: getLocale() });
+  },
+  async nativeAudio(action: 'start' | 'stop' | 'cancel', id: string): Promise<{ status?: string; data?: number[] }> {
+    return invoke('native_audio', { action, id });
+  },
+  async exportNote(exported: NoteExport): Promise<{ status: string }> {
+    if (desktop) return invoke('export_note', { export: exported, locale: getLocale() });
+    let data = new Uint8Array(exported.data), name = exported.name;
+    if (exported.assets.length) {
+      const { zipSync } = await import('fflate');
+      const directory = exported.name.replace(/\.md$/, '') + '.assets';
+      data = zipSync(Object.fromEntries([[name, data], ...exported.assets.map(asset => [`${directory}/${asset.name}`, new Uint8Array(asset.data)])]));
+      name = exported.name.replace(/\.md$/, '') + '.zip';
+    }
+    const url = URL.createObjectURL(new Blob([data])), anchor = document.createElement('a');
+    anchor.href = url; anchor.download = name; anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    return { status: exported.format === 'wechat' ? 'manual' : 'saved' };
   },
   async exportDrawing(blob: Blob): Promise<void> {
     if (desktop) {

@@ -65,6 +65,7 @@ async function pixel(page: Page, x: number, y: number) {
 test('palette opens in place without creating content, changing note time, or blocking writing', async ({ page }, testInfo) => {
   await page.goto('/'); await page.getByRole('button', { name: 'New note', exact: true }).click();
   const body = page.getByRole('textbox', { name: 'Note body', exact: true });
+  await expect(body).toHaveAttribute('contenteditable', 'true');
   await body.fill('A thought in progress'); await saved(page);
   const title = body.locator('h1'), before = await title.boundingBox();
   const date = await page.locator('.note-date').textContent();

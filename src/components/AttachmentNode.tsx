@@ -17,16 +17,17 @@ function AttachmentView({ node, selected, editor, getPos }: NodeViewProps) {
   const [url, setUrl] = useState<string>();
   const [error, setError] = useState('');
   const image = isImage(attachment.mime);
+  const media = attachment.mime.startsWith('audio/') || attachment.mime.startsWith('video/');
 
   useEffect(() => {
-    if (!image) return;
+    if (!image && !media) return;
     let active = true;
     let objectUrl: string | undefined;
     storage.attachmentBlob(attachment).then(blob => {
       if (active) { objectUrl = URL.createObjectURL(blob); setUrl(objectUrl); }
     }).catch(error => { if (active) setError(String(error)); });
     return () => { active = false; if (objectUrl) URL.revokeObjectURL(objectUrl); };
-  }, [attachment.id, image]);
+  }, [attachment.id, image, media]);
 
   const open = async () => {
     try { await storage.openAttachment(attachment); }
@@ -41,8 +42,8 @@ function AttachmentView({ node, selected, editor, getPos }: NodeViewProps) {
     openDrawing({ editor, id, drawing, readOnly: false });
   };
 
-  return <NodeViewWrapper className={`attachment-node ${selected ? 'selected' : ''}`} contentEditable={false}>
-    {image && url ? <button className="image-attachment" onClick={open} title={t("Open {name}", { name: attachment.name })}>
+  return <NodeViewWrapper className={`attachment-node ${selected ? 'selected' : ''}`} contentEditable={false} data-attachment-id={attachment.id}>
+    {media && url ? <div className="media-attachment">{attachment.mime.startsWith('audio/') ? <audio controls src={url} aria-label={attachment.name} /> : <video controls src={url} playsInline aria-label={attachment.name} />}<button onClick={open} aria-label={t("Open attachment {name}", { name: attachment.name })}>{attachment.name}<ArrowUpRight size={14} /></button></div> : image && url ? <button className="image-attachment" onClick={open} title={t("Open {name}", { name: attachment.name })}>
       <img src={url} alt={attachment.name} draggable={false} />
       <span>{attachment.name}<ArrowUpRight size={13} /></span>
     </button> : <button className="file-attachment" onClick={open} aria-label={t("Open attachment {name}", { name: attachment.name })}>

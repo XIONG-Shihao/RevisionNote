@@ -1,4 +1,4 @@
-import { t, getLocale } from '../i18n';
+import { t } from '../i18n';
 import type { JSONContent } from '@tiptap/react';
 import type { Note } from '../types';
 
@@ -62,13 +62,7 @@ export const localInput = (timestamp: number) => {
   const date = new Date(timestamp);
   return new Date(timestamp - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 };
-export const displayDate = (timestamp: number) => {
-  const date = new Date(timestamp);
-  const day = localInput(timestamp).slice(0, 10);
-  const time = `${date.getHours() % 12 || 12}:${String(date.getMinutes()).padStart(2, '0')}`;
-  const period = t(date.getHours() < 12 ? 'AM' : 'PM');
-  return getLocale() === 'zh-CN' ? `${day} ${period} ${time}` : `${day} ${time} ${period}`;
-};
+export const displayDate = (timestamp: number) => localInput(timestamp).replace('T', ' ');
 
 // A saved completion date belongs to the section, never to the note's last edit.
 export function preserveCompletionDates(previous: JSONContent, next: JSONContent): JSONContent {

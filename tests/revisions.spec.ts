@@ -217,7 +217,7 @@ test('new sections use the five default intervals and accept mixed comma, Chines
   }
 });
 
-test('completion controls keep YYYY-MM-DD and localize AM/PM; invalid dates cannot create a section', async ({ page }) => {
+test('completion controls use YYYY-MM-DD and 24-hour time in both languages; invalid dates cannot create a section', async ({ page }) => {
   await newNote(page); await select(page, 0);
   await page.getByRole('button', { name: /^Create section/ }).click();
   await page.getByRole('textbox', { name: 'Section name', exact: true }).fill('Dated section');
@@ -227,21 +227,21 @@ test('completion controls keep YYYY-MM-DD and localize AM/PM; invalid dates cann
   await expect(page.getByRole('alert')).toContainText('Choose a first completion date');
   await expect(page.locator('.revision-card')).toHaveCount(0);
   await fillCompletion(page, '2026-01-01T00:05');
-  await expect(page.getByLabel('Completion hour', { exact: true })).toHaveValue('12');
-  await expect(page.getByLabel('Completion period', { exact: true })).toHaveValue('AM');
+  await expect(page.getByLabel('Completion hour', { exact: true })).toHaveValue('0');
+  await expect(page.getByLabel('Completion period', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Language', exact: true }).click();
   await expect(page.getByLabel('首次完成时间', { exact: true })).toHaveValue('2026-01-01');
-  await expect(page.getByLabel('完成时间：上午/下午', { exact: true })).toContainText('上午下午');
-  await expect(page.getByLabel('完成时间：上午/下午', { exact: true })).toHaveValue('AM');
+  await expect(page.getByLabel('完成时间：小时', { exact: true })).toHaveValue('0');
+  await expect(page.getByLabel('完成时间：上午/下午', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: '创建分节', exact: true }).click(); await saved(page);
   const before = await stored(page);
-  await expect(page.locator('.section-completed')).toHaveText('首次完成于 2026-01-01 上午 12:05');
-  await expect(page.locator('.review-row time').first()).toHaveText('2026-01-02 上午 12:05');
+  await expect(page.locator('.section-completed')).toHaveText('2026-01-01 00:05');
+  await expect(page.locator('.review-row time').first()).toHaveText('2026-01-02 00:05');
   await page.getByRole('button', { name: '语言', exact: true }).click();
-  await expect(page.locator('.section-completed')).toHaveText('First completed 2026-01-01 12:05 AM');
+  await expect(page.locator('.section-completed')).toHaveText('2026-01-01 00:05');
   expect(await stored(page)).toEqual(before);
   await select(page, 1); await create(page, 'Noon section', new Date('2026-01-01T12:00').getTime());
-  await expect(page.getByRole('article', { name: 'Section: Noon section', exact: true }).locator('.section-completed')).toHaveText('First completed 2026-01-01 12:00 PM');
+  await expect(page.getByRole('article', { name: 'Section: Noon section', exact: true }).locator('.section-completed')).toHaveText('2026-01-01 12:00');
   await page.getByRole('button', { name: 'Language', exact: true }).click();
-  await expect(page.getByRole('article', { name: '分节：Noon section', exact: true }).locator('.section-completed')).toHaveText('首次完成于 2026-01-01 下午 12:00');
+  await expect(page.getByRole('article', { name: '分节：Noon section', exact: true }).locator('.section-completed')).toHaveText('2026-01-01 12:00');
 });

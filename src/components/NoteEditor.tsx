@@ -109,7 +109,7 @@ export function NoteEditor({ note, zoom, now, readOnly, disabled, markupActive, 
   return <div className="note-surface"><div className={`document-scroll ${markupActive ? 'markup-open' : ''}`}>
     <div className="note-page" data-zoom={zoom} data-system-font-size={systemFont.size} style={{ zoom: zoom / 100, '--note-base-font-size': systemFont.size, '--note-system-font': systemFont.family, '--saved-ink-height': `${ink?.height ?? 0}px` } as CSSProperties}>
       <div className="note-page-content">
-        <div className="note-date">{new Date(note.updatedAt).toLocaleString(getLocale(), { month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })}</div>
+        <div className="note-date">{new Date(note.updatedAt).toLocaleString(getLocale(), { month: 'long', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}</div>
         {readOnly && <div className="trash-banner">{t("This note is in Recently Deleted. Restore it to keep writing.")}</div>}
         <EditorContent editor={editor} />
         {!readOnly && <div className="document-bottom-space" onClick={() => { if (!markupActive) editor?.commands.focus('end'); }} />}

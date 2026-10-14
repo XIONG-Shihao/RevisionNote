@@ -116,12 +116,12 @@ test('reminders jump to the correct section across notes and when reopening the 
   expect(await records(page)).toEqual(before);
 });
 
-test('toolbar stays centered on the visible paper through sidebar resizing and revision-panel changes',async({page})=>{
+test('toolbar stays fixed at the workspace center when the revision panel opens and closes',async({page})=>{
   await page.setViewportSize({width:1440,height:900});const original=await records(page);
   const assertCentered=async()=>{
     await expect.poll(async()=>{
-      const tools=(await page.locator('.toolbar-pill').boundingBox())!,paper=(await page.locator('.document-scroll').boundingBox())!;
-      return Math.abs(tools.x+tools.width/2-paper.x-paper.width/2);
+      const tools=(await page.locator('.toolbar-pill').boundingBox())!,workspace=(await page.locator('.workspace').boundingBox())!;
+      return Math.abs(tools.x+tools.width/2-workspace.x-workspace.width/2);
     }).toBeLessThan(1);
     const count=(await page.locator('.note-word-count').boundingBox())!,paper=(await page.locator('.document-scroll').boundingBox())!;
     expect(paper.x+paper.width-count.x-count.width).toBeCloseTo(18,0);

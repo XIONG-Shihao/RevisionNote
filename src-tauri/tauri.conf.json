@@ -29,7 +29,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src ipc: http://ipc.localhost http://localhost:1420 ws://localhost:1420"
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src ipc: http://ipc.localhost http://localhost:1420 ws://localhost:1420; media-src 'self' blob: data:"
     }
   },
   "bundle": {
@@ -45,6 +45,10 @@
       "icons/icon.ico"
     ],
     "category": "Productivity",
-    "shortDescription": "Your thoughts, close at hand."
+    "shortDescription": "Your thoughts, close at hand.",
+    "macOS": {
+      "minimumSystemVersion": "13.0",
+      "infoPlist": "Info.plist"
+    }
   }
 }

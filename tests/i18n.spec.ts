@@ -31,7 +31,7 @@ async function noEnglishUI(page: Page, userText: string[] = []) {
     for (const element of document.querySelectorAll('[aria-label],[title],[placeholder],[data-placeholder]')) {
       for (const attribute of ['aria-label','title','placeholder','data-placeholder']) { const value = element.getAttribute(attribute); if (value) texts.push(value); }
     }
-    const allowed = ['EN','English','YYYY-MM-DD','RGB','PNG','Tab','Shift','Delete','Backspace','Ctrl','Aa','Helvetica','Arial','Georgia','Times New Roman','Courier New','Verdana','KB','MB',...userText];
+    const allowed = ['EN','English','YYYY-MM-DD','RGB','PNG','PDF','DOCX','Markdown','Tab','Shift','Delete','Backspace','Ctrl','Aa','Helvetica','Arial','Georgia','Times New Roman','Courier New','Verdana','KB','MB',...userText];
     return texts.filter(text => {
       for (const value of allowed) text = text.split(value).join('');
       text = text.replace(/#[\da-f]{6}/gi,'');

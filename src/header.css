@@ -29,3 +29,24 @@
   .editor-toolbar .search-field { width:125px; }
   .macos .sidebar-header { padding-left:15px; padding-right:12px; gap:7px; }
 }
+.toolbar-share { position:absolute; top:calc((var(--operation-row-height) - 1px) / 2); transform:translateY(-50%); z-index:9; }
+.share-trigger { width:40px; height:40px; border:1px solid var(--line); border-radius:50%; }
+.attachment-popover { width:260px; max-width:calc(100vw - 40px); left:50%; transform:translateX(-50%); }
+.share-popover { width:230px; right:0; left:auto; }
+.modal-backdrop { position:fixed; inset:0; z-index:100; display:flex; align-items:center; justify-content:center; padding:24px; background:#0005; }
+.audio-recorder { max-height:calc(100dvh - 48px); overflow:auto; width:420px; max-width:100%; padding:22px; background:var(--raised); color:var(--text); border:1px solid var(--line); border-radius:16px; box-shadow:0 20px 70px #0003; font-size:calc(13px * var(--app-font-scale,1)); }
+.audio-recorder header, .audio-recorder h2, .recording-actions { display:flex; align-items:center; gap:10px; }
+.audio-recorder header { justify-content:space-between; }
+.audio-recorder h2 { margin:0; font-size:calc(17px * var(--app-font-scale,1)); }
+.audio-recorder p { line-height:1.6; color:var(--secondary); }
+.audio-recorder audio { width:100%; margin:12px 0; }
+.recording-duration { display:flex; align-items:center; justify-content:center; gap:12px; margin:25px 0; font-size:calc(34px * var(--app-font-scale,1)); font-variant-numeric:tabular-nums; }
+.recording-duration span { width:10px; height:10px; background:var(--secondary); border-radius:50%; }
+.recording-duration.is-recording span { background:#e14c48; }
+.recording-actions { justify-content:center; flex-wrap:wrap; }
+.recording-actions button { display:flex; align-items:center; gap:8px; }
+.audio-recorder .recording-error { color:var(--danger); }
+.media-attachment { width:100%; max-width:520px; }
+.media-attachment video { width:100%; max-height:400px; background:#181818; border-radius:9px; }
+.media-attachment audio { width:100%; }
+.media-attachment > button { display:flex; gap:8px; align-items:center; font-size:12px; margin-top:8px; color:var(--secondary); }

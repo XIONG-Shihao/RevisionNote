@@ -26,7 +26,7 @@ export function groupNotes(notes: Note[], trash = false) {
 export function shortDate(timestamp: number) {
   const date = new Date(timestamp);
   return dateGroup(timestamp) === t("Today")
-    ? date.toLocaleTimeString(getLocale(), { hour: '2-digit', minute: '2-digit' })
+    ? date.toLocaleTimeString(getLocale(), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
     : date.toLocaleDateString(getLocale(), { month: 'short', day: 'numeric' });
 }
 

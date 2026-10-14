@@ -8,3 +8,7 @@ artifacts/*.png
 .DS_Store
 
 node_modules
+
+src-tauri/native/.build/
+
+artifacts/native-export-validation*

@@ -22,6 +22,8 @@ import { preparePageInk } from './drawing/PageInk';
 import { RevisionPanel } from './revisions/RevisionPanel';
 import { writeSections } from './revisions/RevisionSections';
 import { revisionSummary, preserveCompletionDates, type RevisionSection } from './revisions/model';
+import { AudioRecorder } from './components/AudioRecorder';
+import { buildNoteExport, type ExportFormat } from './export/notes';
 
 export default function App() {
   const locale = useI18n();
@@ -52,6 +54,8 @@ export default function App() {
   const [status, setStatus] = useState<SaveStatus>('saved');
   const [busy, setBusy] = useState(false);
   const [attaching, setAttaching] = useState(false);
+  const [recording, setRecording] = useState<Editor | null>(null);
+  const [wechatHelp, setWechatHelp] = useState(false);
   const [revisionView, setRevisionView] = useState<'sections' | 'reminders' | null>(null);
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -238,15 +242,15 @@ export default function App() {
     setSelectedId([...notes].sort((a, b) => (deleted ? b.deletedAt! - a.deletedAt! : b.updatedAt - a.updatedAt)).find(note => !!note.deletedAt === deleted)?.id ?? null);
   };
 
-  const chooseAttachments = async () => {
+  const chooseAttachments = async (photos = false) => {
     if (busyRef.current) return;
     closeDrawing();
-    if (!desktop) { inputRef.current?.click(); return; }
+    if (!desktop) { if (inputRef.current) { inputRef.current.accept = photos ? 'image/*,video/*' : ''; inputRef.current.click(); } return; }
     if (!selected || !editor || trash || busyRef.current) return;
     const target = editor;
     setAttaching(true); busyRef.current = true; setError('');
     try {
-      const result = await storage.pickAttachments(selected.id);
+      const result = await (photos ? storage.pickPhotos(selected.id) : storage.pickAttachments(selected.id));
       for (const attachment of result.attachments) {
         if (!target.isDestroyed) target.chain().focus().insertContent([{ type: 'attachment', attrs: attachment }, { type: 'paragraph' }]).run();
       }
@@ -255,6 +259,25 @@ export default function App() {
       if (result.attachments.length) setToast({ key: result.attachments.length === 1 ? "{count} attachment added" : "{count} attachments added", count: result.attachments.length });
     } catch (error) { reportError(error); }
     finally { setAttaching(false); busyRef.current = false; }
+  };
+
+  const startRecording = () => {
+    if (!editor || !selected || trash || busyRef.current) return;
+    closeDrawing(); setBusy(true); busyRef.current = true; setRecording(editor);
+  };
+  const closeRecording = () => { setRecording(null); setBusy(false); busyRef.current = false; };
+  const shareNote = async (format: ExportFormat) => {
+    if (!selected || !editor || editor.isDestroyed || busyRef.current) return;
+    closeDrawing(); setBusy(true); busyRef.current = true; setError('');
+    try {
+      await queue.current!.flush();
+      const note = notesRef.current.find(note => note.id === selected.id)!;
+      const exported = await buildNoteExport(note, format, editor);
+      const result = await storage.exportNote(exported);
+      if (result.status === 'clipboard' || result.status === 'manual') setWechatHelp(true);
+      else if (result.status !== 'cancelled') setToast({ key: result.status === 'compose' ? 'PDF ready in WeChat. Choose a recipient to send it.' : 'Note exported' });
+    } catch (error) { reportError(error); }
+    finally { setBusy(false); busyRef.current = false; }
   };
 
   const toggleDeleted = async (id: string) => {
@@ -373,7 +396,7 @@ export default function App() {
     {!collapsed && <SidebarResizer width={sidebar.width} min={sidebar.min} max={sidebar.max} onResize={sidebar.setWidth} onReset={sidebar.reset} onStart={() => { markupFlush.current?.(); dismissNoteMenu(); }} />}
     <main className="workspace">
       {collapsed && <button className="icon-button show-sidebar" aria-label={t("Show sidebar")} onClick={() => setCollapsed(false)}><PanelLeft size={22} strokeWidth={1.6} /></button>}
-      <Toolbar editor={editor} disabled={busy || attaching || loading || !!loadError} readOnly={trash} markupActive={!!markup} hasInk={!!selected?.content.attrs?.pageInk} onNew={() => void createNote()} onAttach={() => void chooseAttachments()} onMarkup={startMarkup} onRevisions={() => { closeDrawing(); setRevisionView(view => view === 'sections' ? null : 'sections'); }} revisionsActive={revisionView === 'sections'} revisionCounts={selectedRevisionCounts} search={searchControl} />
+      <Toolbar editor={editor} disabled={busy || attaching || loading || !!loadError} readOnly={trash} markupActive={!!markup} hasInk={!!selected?.content.attrs?.pageInk} onNew={() => void createNote()} onAttach={() => void chooseAttachments()} onPhotos={() => void chooseAttachments(true)} onRecord={startRecording} onShare={format => void shareNote(format)} onMarkup={startMarkup} onRevisions={() => { closeDrawing(); setRevisionView(view => view === 'sections' ? null : 'sections'); }} revisionsActive={revisionView === 'sections'} revisionCounts={selectedRevisionCounts} search={searchControl} />
       <div className="editor-with-revisions">
       {loadError ? <div className="workspace-empty"><AlertCircle size={32} /><h2>{t("Couldn’t open your notes")}</h2><p>{errorText(loadError)}</p><button className="primary-button" onClick={() => void load()}>{t("Try again")}</button></div> : selected ? <NoteEditor key={`${selected.id}-${trash}`} note={selected} zoom={zoom} now={now} readOnly={trash} disabled={busy} markupActive={!!markup} onChange={onChange} onReady={onReady} onFiles={(files, editor) => { closeDrawing(); void handleFiles(files, editor); }} /> : <div className="workspace-empty">
         {loading ? <LoaderCircle size={28} className="spin" /> : <><div className="empty-note-icon"><SquarePen size={36} strokeWidth={1.2} /></div><h2>{search ? t("No notes found") : trash ? t("Nothing to recover") : t("Room for a new thought")}</h2><p>{search ? t("No notes match “{query}”.", { query: search }) : trash ? t("Your deleted notes will stay here until you restore them.") : t("Start a note. See where it takes you.")}</p>{!trash && !search && <button className="primary-button" onClick={() => void createNote()}>{t("Create a note")} <span>⌘ N</span></button>}</>}
@@ -383,6 +406,8 @@ export default function App() {
       {markup && <DrawingEditor key={markup.id} editor={markup.editor} drawingId={markup.id} draft={!!markup.draft} page={!!markup.page} initial={markup.drawing} readOnly={markup.readOnly} onChange={saveDrawing} onClose={closeDrawing} onExportBusy={setBusy} registerFlush={registerMarkupFlush} />}
     </main>
     <input type="file" ref={inputRef} className="file-input" aria-label={t("Choose attachments")} multiple onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ''; if (files.length && editor) void handleFiles(files, editor); }} />
+    {recording && <AudioRecorder onClose={closeRecording} onAttach={file => { const target = recording; closeRecording(); void handleFiles([file], target); }} />}
+    {wechatHelp && <div className="modal-backdrop"><section className="audio-recorder" role="dialog" aria-modal="true" aria-label={t('Send PDF to WeChat')}><h2>{t('PDF is ready')}</h2><p>{desktop ? t('The PDF file is copied. In WeChat, choose a chat, press ⌘V, then send the file.') : t('The PDF was downloaded. Open WeChat, choose a chat, and attach the PDF to send it.')}</p><button autoFocus className="primary-button" onClick={() => setWechatHelp(false)}>{t('Done')}</button></section></div>}
     {noteMenu && <NoteContextMenu target={noteMenu} deleted={trash} onClose={dismissNoteMenu} onAction={() => void toggleDeleted(noteMenu.id)} />}
     {error && <div className="error-banner" role="alert"><AlertCircle size={17} /><span>{errorText(error)}</span>{status === 'error' && <button onClick={() => void queue.current!.flush().then(() => setError('')).catch(() => undefined)}>{t("Retry save")}</button>}<button className="icon-button" aria-label={t("Dismiss error")} onClick={() => setError('')}><X size={15} /></button></div>}
     {toast && <div className="toast" role="status"><Check size={15} />{t(toast.key, toast.count === undefined ? {} : { count: toast.count })}</div>}

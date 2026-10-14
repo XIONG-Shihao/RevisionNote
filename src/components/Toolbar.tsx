@@ -2,7 +2,8 @@ import { t, useI18n } from '../i18n';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useToolbarLayout } from './useToolbarLayout';
 import type { Editor } from '@tiptap/react';
-import { ALargeSmall, SquarePen, ListChecks, Table2, Paperclip, PenTool, Bold, Italic, Underline, Strikethrough, Highlighter, Check, ChevronDown, Trash2, Plus, Minus, Bell } from 'lucide-react';
+import { ALargeSmall, SquarePen, ListChecks, Table2, Paperclip, PenTool, Bold, Italic, Underline, Strikethrough, Highlighter, Check, ChevronDown, Trash2, Plus, Minus, Bell, Share, Image, Mic, FileText } from 'lucide-react';
+import type { ExportFormat } from '../export/notes';
 
 interface Props {
   editor: Editor | null;
@@ -10,6 +11,9 @@ interface Props {
   readOnly: boolean;
   onNew: () => void;
   onAttach: () => void;
+  onPhotos: () => void;
+  onRecord: () => void;
+  onShare: (format: ExportFormat) => void;
   onMarkup: () => void;
   markupActive: boolean;
   hasInk: boolean;
@@ -23,14 +27,15 @@ const colors = [
   ['Yellow', '#f5d96b'], ['Green', '#b3d9a8'], ['Blue', '#a9cfee'], ['Purple', '#d6b1ea'], ['Pink', '#f1b4ca'],
 ] as const;
 
-export function Toolbar({ editor, disabled, readOnly, onNew, onAttach, onMarkup, markupActive, hasInk, search, onRevisions, revisionsActive, revisionCounts }: Props) {
+export function Toolbar({ editor, disabled, readOnly, onNew, onAttach, onPhotos, onRecord, onShare, onMarkup, markupActive, hasInk, search, onRevisions, revisionsActive, revisionCounts }: Props) {
   useI18n();
-  const [menu, setMenu] = useState<'style' | 'table' | null>(null);
+  const [menu, setMenu] = useState<'style' | 'table' | 'attachments' | 'share' | null>(null);
   const [color, setColor] = useState<string>(colors[0][1]);
   const [, render] = useState(0);
   const menuRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const rightRef = useRef<HTMLDivElement>(null);
+  const shareRef = useRef<HTMLDivElement>(null);
   const layout = useToolbarLayout(headerRef, menuRef, rightRef, editor);
   const unavailable = disabled || !editor || readOnly;
 
@@ -42,7 +47,7 @@ export function Toolbar({ editor, disabled, readOnly, onNew, onAttach, onMarkup,
   }, [editor]);
 
   useEffect(() => {
-    const outside = (event: PointerEvent) => { if (!menuRef.current?.contains(event.target as Node)) setMenu(null); };
+    const outside = (event: PointerEvent) => { if (!menuRef.current?.contains(event.target as Node) && !shareRef.current?.contains(event.target as Node)) setMenu(null); };
     const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') setMenu(null); };
     document.addEventListener('pointerdown', outside);
     document.addEventListener('keydown', escape);
@@ -72,11 +77,17 @@ export function Toolbar({ editor, disabled, readOnly, onNew, onAttach, onMarkup,
         <button className={`icon-button ${editor?.isActive('taskList') ? 'active' : ''}`} aria-label={t("Checklist")} aria-pressed={editor?.isActive('taskList') ?? false} disabled={unavailable} onMouseDown={event => event.preventDefault()} onClick={() => run(editor => editor.chain().focus().toggleTaskList().run())} title={t("Checklist")}><ListChecks size={22} strokeWidth={1.65} /></button>
         <button className={`icon-button ${menu === 'table' ? 'active' : ''}`} aria-label={t("Table")} aria-haspopup="menu" aria-expanded={menu === 'table'} disabled={unavailable} onMouseDown={event => event.preventDefault()} onClick={() => setMenu(menu === 'table' ? null : 'table')} title={t("Table")}><Table2 size={21} strokeWidth={1.65} /></button>
         <span className="toolbar-divider" />
-        <button className="icon-button" aria-label={t("Attach files")} disabled={unavailable} onMouseDown={event => event.preventDefault()} onClick={onAttach} title={t("Attach files or images")}><Paperclip size={21} strokeWidth={1.65} /></button>
+        <button className={`icon-button ${menu === 'attachments' ? 'active' : ''}`} aria-label={t("Attachments")} aria-haspopup="menu" aria-expanded={menu === 'attachments'} disabled={unavailable} onMouseDown={event => event.preventDefault()} onClick={() => setMenu(menu === 'attachments' ? null : 'attachments')} title={t("Attachments")}><Paperclip size={21} strokeWidth={1.65} /></button>
         <button className={`icon-button markup-button ${markupActive ? 'active' : ''}`} aria-label={t("Markup")} aria-pressed={markupActive} disabled={disabled || !editor || (readOnly && !markupActive && !hasInk)} onMouseDown={event => event.preventDefault()} onClick={() => { setMenu(null); onMarkup(); }} title={t("Show or hide the markup palette")}><PenTool size={21} strokeWidth={1.65} /></button>
         <span className="toolbar-divider" />
         <button className={`icon-button revision-bell ${revisionsActive ? 'active' : ''}`} aria-label={t("Revision sections")} aria-pressed={revisionsActive} disabled={disabled || !editor} onMouseDown={event => event.preventDefault()} onClick={() => { setMenu(null); onRevisions(); }} title={t("{today} sections due today, {overdue} overdue", revisionCounts)}><Bell size={20} strokeWidth={1.65} /><span className="revision-bell-counts" aria-label={t("{today} sections due today, {overdue} overdue", revisionCounts)}><span className="revision-today">{revisionCounts.today}</span><span className="revision-count-divider" aria-hidden="true">|</span><span className="revision-overdue">{revisionCounts.overdue}</span></span></button>
       </div>
+      {menu === 'attachments' && !unavailable && <div className="popover attachment-popover" role="menu" aria-label={t('Attachments')}>
+        {[[t('Choose Photo or Video'), Image, onPhotos], [t('Record Audio'), Mic, onRecord], [t('Attach File'), Paperclip, onAttach]].map(([label, Icon, action]) => {
+          const Symbol = Icon as typeof Image;
+          return <button key={String(label)} className="table-option" role="menuitem" onClick={() => { setMenu(null); (action as () => void)(); }}><Symbol size={17} />{String(label)}</button>;
+        })}
+      </div>}
       {menu === 'style' && !unavailable && <div className="popover style-popover" role="menu" aria-label={t("Formatting")}>
         <div className="inline-styles">
           {[
@@ -130,6 +141,12 @@ export function Toolbar({ editor, disabled, readOnly, onNew, onAttach, onMarkup,
           <button className="insert-table" role="menuitem" onMouseDown={event => event.preventDefault()} onClick={() => run(editor => editor.chain().focus().insertTable({ rows: 3, cols: 2, withHeaderRow: false }).run())}>{t("Insert 2 × 3 table")} <ChevronDown size={14} /></button>
           <p>{t("Tab moves to the next cell.")}</p>
         </>}
+      </div>}
+    </div>
+    <div ref={shareRef} className="toolbar-share" style={{ left: `calc(${layout.center}px + ${layout.width / 2}px + 12px)` }}>
+      <button className={`icon-button share-trigger ${menu === 'share' ? 'active' : ''}`} aria-label={t('Share note')} title={t('Share note')} aria-haspopup="menu" aria-expanded={menu === 'share'} disabled={disabled || !editor} onClick={() => setMenu(menu === 'share' ? null : 'share')}><Share size={21} strokeWidth={1.65} /></button>
+      {menu === 'share' && <div className="popover share-popover" role="menu" aria-label={t('Share note')}>
+        {(['markdown', 'docx', 'pdf', 'wechat'] as const).map(format => <button key={format} className="table-option" role="menuitem" onClick={() => { setMenu(null); onShare(format); }}><FileText size={16} />{t({ markdown: 'Save as Markdown', docx: 'Save as DOCX', pdf: 'Save as PDF', wechat: 'Send PDF to WeChat' }[format])}</button>)}
       </div>}
     </div>
     <div ref={rightRef} className="toolbar-right">{search}</div>

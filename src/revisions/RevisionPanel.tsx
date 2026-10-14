@@ -86,14 +86,12 @@ export function RevisionPanel({ notes, note, editor, view, disabled, onClose, on
     <header className="revision-heading"><div><Bell size={17} /><h2>{view === 'sections' ? t("Revision sections") : t("Revision reminders")}</h2></div><button className="icon-button" aria-label={t("Close revision panel")} onClick={onClose}><X size={17} /></button></header>
     <div className="revision-scroll">
       {view === 'sections' ? <>
-        <div className="revision-intro"><h3>{t("Finish once. Remember later.")}</h3><p>{t("Select text to include its whole paragraphs. Each section keeps its own first completion date.")}</p></div>
         {!editing && <button className="section-create" disabled={!canWrite || !selected} onMouseDown={event => event.preventDefault()} onClick={() => start()}><BookmarkPlus size={17} />{t("Create section")} {selected > 0 && <span>{t("{count} selected", { count: selected })}</span>}</button>}
-        {!editing && !selected && canWrite && <p className="revision-hint">{t("Select paragraphs in the note to get started.")}</p>}
         {editing && <form className="section-form" onSubmit={submit}>
           <h3>{editing === 'new' ? t("New revision section") : t("Edit section")}</h3>
           <label>{t("Section name")}<input aria-label={t("Section name")} autoFocus maxLength={160} value={name} onChange={event => setName(event.target.value)} required /></label>
           <label>{t("Description")} <span>{t("(optional)")}</span><textarea aria-label={t("Section description")} maxLength={2000} rows={3} value={description} onChange={event => setDescription(event.target.value)} /></label>
-          {editing === 'new' ? <CompletionInput value={finished} onChange={setFinished} /> : <div className="fixed-completion"><Clock3 size={14} />{t("First completed {date}", { date: displayDate(editing.finishedAt) })}<small>{t("This date stays fixed.")}</small></div>}
+          {editing === 'new' ? <CompletionInput value={finished} onChange={setFinished} /> : <div className="fixed-completion"><Clock3 size={14} />{displayDate(editing.finishedAt)}<small>{t("This date stays fixed.")}</small></div>}
           <label>{t("Remind me after (days)")}<input aria-label={t("Reminder intervals")} value={intervals} onChange={event => setIntervals(event.target.value)} placeholder={DEFAULT_INTERVALS.join(', ')} required /><small>{t("Separate days with commas or spaces. Reviews are measured from first completion.")}</small></label>
           {formError && <p className="revision-error" role="alert">{errorText(formError)}</p>}
           <div className="section-form-actions"><button type="button" onClick={() => { setEditing(null); bookmark.current = null; }}>{t("Cancel")}</button><button type="submit" disabled={!canWrite}>{editing === 'new' ? t("Create section") : t("Save section")}</button></div>
@@ -105,7 +103,7 @@ export function RevisionPanel({ notes, note, editor, view, disabled, onClose, on
           const urgency = sectionUrgency(section, now);
           return <article className={`revision-card ${expanded ? 'is-focused' : ''}`} key={section.id} aria-label={t("Section: {name}", { name: section.name })} onClick={event => { if (!(event.target as HTMLElement).closest('button,input,textarea,a')) jump(section.id); }}>
             <div className="section-title"><button className="section-disclosure" aria-label={expanded ? t("Collapse section: {name}", { name: section.name }) : t("Expand section: {name}", { name: section.name })} aria-expanded={expanded} onClick={() => { setFocusId(expanded ? null : section.id); if (expanded && editor) focusSection(editor, null); }}><ChevronRight size={14} className={expanded ? 'rotated' : ''} /></button><button className={`section-jump ${urgency !== 'upcoming' ? `revision-${urgency}` : ''}`} title={t("Jump to section: {name}", { name: section.name })} aria-expanded={expanded} onClick={() => jump(section.id)}><strong>{section.name}</strong></button></div>
-            <p className="section-completed">{t("First completed {date}", { date: displayDate(section.finishedAt) })}</p>
+            <time className="section-completed" dateTime={new Date(section.finishedAt).toISOString()}>{displayDate(section.finishedAt)}</time>
             {!content.length && <span className="content-removed">{t("Content removed")}</span>}
             {expanded && <>
               {section.description && <p className="section-description">{section.description}</p>}

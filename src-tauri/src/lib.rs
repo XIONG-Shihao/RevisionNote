@@ -1,4 +1,6 @@
+mod export;
 mod i18n;
+mod native;
 mod store;
 
 use std::sync::Mutex;
@@ -106,6 +108,108 @@ async fn pick_attachments(
 }
 
 #[tauri::command]
+async fn pick_photos(
+    app: tauri::AppHandle,
+    database: State<'_, Database>,
+    note_id: String,
+    locale: String,
+) -> Result<serde_json::Value, String> {
+    let window = app
+        .get_webview_window("main")
+        .ok_or("Notes window not found")?;
+    let directory = app
+        .path()
+        .app_cache_dir()
+        .map_err(|e| e.to_string())?
+        .join("photo-imports")
+        .join(uuid::Uuid::new_v4().to_string());
+    std::fs::create_dir_all(&directory).map_err(|e| e.to_string())?;
+    let picked = native::request(
+        &window,
+        serde_json::json!({"kind":"photos","directory":directory,"locale":locale}),
+    )
+    .await;
+    let mut attachments = Vec::new();
+    let mut errors = Vec::new();
+    if let Ok(ref result) = picked {
+        errors = result["errors"]
+            .as_array()
+            .map(|items| {
+                items
+                    .iter()
+                    .filter_map(|item| item.as_str().map(str::to_owned))
+                    .collect()
+            })
+            .unwrap_or_default();
+        for path in result["paths"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(serde_json::Value::as_str)
+        {
+            let path = std::path::Path::new(path);
+            if !path.starts_with(&directory) {
+                continue;
+            }
+            match with_store(&database, |store| store.import_file(&note_id, path)) {
+                Ok(item) => attachments.push(item),
+                Err(error) => errors.push(error),
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&directory);
+    picked?;
+    Ok(serde_json::json!({"attachments":attachments,"errors":errors}))
+}
+
+#[tauri::command]
+async fn native_audio(
+    app: tauri::AppHandle,
+    action: String,
+    id: String,
+) -> Result<serde_json::Value, String> {
+    uuid::Uuid::parse_str(&id).map_err(|_| "Invalid recording ID")?;
+    if !["start", "stop", "cancel"].contains(&action.as_str()) {
+        return Err("Invalid recording request".into());
+    }
+    let window = app
+        .get_webview_window("main")
+        .ok_or("Notes window not found")?;
+    let directory = app
+        .path()
+        .app_cache_dir()
+        .map_err(|e| e.to_string())?
+        .join("recordings")
+        .join(&id);
+    let path = directory.join("Recording.m4a");
+    if action == "start" {
+        std::fs::create_dir_all(&directory).map_err(|e| e.to_string())?;
+    }
+    let result = native::request(
+        &window,
+        serde_json::json!({"kind":format!("audio-{action}"),"id":id,"path":path}),
+    )
+    .await;
+    if action == "stop"
+        && result
+            .as_ref()
+            .is_ok_and(|value| value["status"] == "recorded")
+    {
+        let data = std::fs::read(&path).map_err(|e| e.to_string());
+        let _ = std::fs::remove_dir_all(&directory);
+        let data = data?;
+        if data.is_empty() || data.len() > store::MAX_ATTACHMENT_SIZE {
+            return Err("Recording exceeds 20 MB. Try a shorter recording.".into());
+        }
+        return Ok(serde_json::json!({"data":data}));
+    }
+    if action != "start" || result.is_err() {
+        let _ = std::fs::remove_dir_all(&directory);
+    }
+    result
+}
+
+#[tauri::command]
 async fn read_attachment(database: State<'_, Database>, id: String) -> Result<Vec<u8>, String> {
     with_store(&database, |store| {
         store.attachment(&id).map(|(_, data)| data)
@@ -194,6 +298,9 @@ pub fn run() {
             set_note_deleted,
             add_attachment,
             pick_attachments,
+            pick_photos,
+            native_audio,
+            export::export_note,
             read_attachment,
             open_attachment,
             export_drawing,
