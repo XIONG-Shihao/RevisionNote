@@ -382,7 +382,12 @@ export function DrawingEditor({ editor, drawingId, draft, page, initial, readOnl
       {rulerOn && <div className="ruler-controls"><RotateCcw size={13} /><label>{t("Angle")} <input type="range" aria-label={t("Ruler angle")} min={-180} max={180} value={ruler.angle} onChange={event => setRuler({ ...ruler, angle: Number(event.target.value) })} /></label><span>{ruler.angle}°</span>{[0, 45, 90].map(angle => <button key={angle} onClick={() => setRuler({ ...ruler, angle })}>{angle}°</button>)}</div>}
       <div className="inline-markup-bottom">
         <div className="markup-auxiliary" role="toolbar" aria-label={t("Drawing actions")}>
-          {page && !readOnly && <button className={`icon-button ${writing ? 'active' : ''}`} aria-label={t("Write in note")} aria-pressed={writing} title={t("Write in note — pick a drawing tool to draw again")} disabled={exporting} onClick={() => { finish(); setWriting(true); setSelected([]); setMenu(null); editor.commands.focus(undefined, { scrollIntoView: false }); }}><TextCursorInput size={17} /></button>}
+          {page && !readOnly && <button className={`icon-button ${writing ? 'active' : ''}`} aria-label={t("Write in note")} aria-pressed={writing} title={t("Write in note — pick a drawing tool to draw again")} disabled={exporting} onClick={() => {
+            finish(); setWriting(true); setSelected([]); setMenu(null);
+            // The mounted editor can focus synchronously here. Tiptap's delayed
+            // focus could restore its old selection after the next text click.
+            editor.view.focus();
+          }}><TextCursorInput size={17} /></button>}
           <button className="icon-button" aria-label={t("Undo drawing")} title={t("Undo (⌘Z / Ctrl+Z)")} disabled={!drawable || !history.current.past.length} onClick={undo}><Undo2 size={17} /></button>
           <button className="icon-button" aria-label={t("Redo drawing")} title={t("Redo (⌘Y / ⇧⌘Z / Ctrl+Y)")} disabled={!drawable || !history.current.future.length} onClick={redo}><Redo2 size={17} /></button>
           {!readOnly && <button className={`icon-button ${rulerOn ? 'active' : ''}`} aria-label={t("Ruler")} aria-pressed={rulerOn} title={t("Ruler")} disabled={!drawable} onClick={() => { finish(); setRulerOn(!rulerOn); setMenu(null); }}><Ruler size={17} /></button>}

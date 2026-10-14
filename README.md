@@ -23,7 +23,9 @@ Use `npm run clean:cache` to clear this project's Rust, Swift, and frontend buil
 
 `npm run build:candidate` rebuilds `dist/candidate app.app` from the Git tag `candidate-2026-10-13-2252`, recovered from the turn completed on October 13, 2026 at 22:52:47 (Asia/Singapore). This historical app keeps that version’s layout and behavior; only its packaging name changes. `dist/candidate-source.json` records the source commit. The current bundle configuration targets macOS `.app`; Windows and Linux packaging needs platform-specific bundle targets and testing.
 
-For a browser-only development preview, run `npm run dev` and visit `http://localhost:1420`. This preview uses a separate IndexedDB store; it does not read or modify the native app's SQLite database.
+`npm run dev` starts the native desktop app with embedded frontend assets. Neither development nor release starts a web server. Changes require restarting the development app. The release frontend refuses to start in an ordinary browser, and browser storage is disabled in normal builds. Native commands use Tauri's in-process protocol; `tauri://localhost` (and the cross-platform `ipc.localhost` protocol alias) is not a listening web port.
+
+Browser regression tests explicitly enable `VITE_BROWSER_TEST=true` through `npm run test:serve` / `npm run build:test-fixture`. This test-only mode uses disposable browser IndexedDB, cannot access native SQLite, and binds its temporary server to loopback. It is never enabled by `npm run dev` or `npm run build:app`. `npm run check:desktop-only` tests a normal frontend build in ordinary browsers and verifies that no editor or browser database opens.
 
 ## Language / 语言
 
@@ -180,4 +182,6 @@ scripts/check-i18n.mjs         Translation and interpolation audit
 
 Framework references: [Tauri 2](https://v2.tauri.app/), [Tiptap](https://tiptap.dev/docs/editor/introduction).
 
-Large mixed-note performance measurements are in [artifacts/large-note-performance.md](artifacts/large-note-performance.md), with raw samples for the pre-indexing, indexed, and final builds. To reproduce a production frontend run, build and serve the desired revision, then run `node scripts/benchmark-large-note.mjs http://127.0.0.1:1431 after`. The benchmark creates disposable browser contexts with generated images/audio and never touches the desktop notes database. `PERF_RUNS` controls measured repetitions (default 5, plus one excluded warm-up); `PERF_ENGINES` selects Chromium/WebKit. Run builds and benchmarks sequentially to avoid CPU contention.
+Large mixed-note frontend measurements are in [artifacts/large-note-performance.md](artifacts/large-note-performance.md). Use the explicit test-fixture build described there; normal compiled assets refuse browser startup. The benchmark creates disposable browser contexts with generated images/audio and never touches the desktop notes database. `PERF_RUNS` controls measured repetitions (default 5, plus one excluded warm-up); `PERF_ENGINES` selects Chromium/WebKit. Run builds and benchmarks sequentially to avoid CPU contention.
+
+Actual macOS startup and SQLite saving measurements are in [artifacts/native-performance.md](artifacts/native-performance.md). The native benchmark shares the same generated note and uses a separate application identifier/data folder. Close its app before preparing each run. Timing hooks and the fixed test clock compile only into this explicitly selected benchmark build, never the normal app.

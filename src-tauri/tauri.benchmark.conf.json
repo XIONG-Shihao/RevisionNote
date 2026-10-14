@@ -1,0 +1,26 @@
+{
+  "productName": "Revision Notes Benchmark",
+  "identifier": "com.shihao.revisionnotes.benchmark",
+  "build": {
+    "beforeBuildCommand": "npm run build:native-benchmark"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Revision Notes Benchmark",
+        "width": 1280,
+        "height": 840,
+        "minWidth": 760,
+        "minHeight": 520,
+        "dragDropEnabled": false,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "trafficLightPosition": {
+          "x": 14,
+          "y": 16
+        }
+      }
+    ]
+  }
+}

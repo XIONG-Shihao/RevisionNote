@@ -179,32 +179,55 @@ impl Store {
         Ok(note)
     }
 
+    #[cfg(test)]
     pub fn update(&self, note: &Note) -> Result<(), String> {
+        self.update_owned(note.clone())
+    }
+
+    pub fn update_owned(&self, mut note: Note) -> Result<(), String> {
+        #[cfg(feature = "native-benchmark")]
+        let timing = std::time::Instant::now();
         if note.content.get("type").and_then(Value::as_str) != Some("doc") {
             return Err("Invalid note document".into());
         }
-        let previous: Option<String> = self
+        let previous: Option<Option<String>> = self
             .connection
             .query_row(
-                "SELECT content FROM notes WHERE id=?1 AND deleted_at IS NULL",
+                "SELECT json_extract(content, '$.attrs.revisionSections') FROM notes WHERE id=?1 AND deleted_at IS NULL",
                 [&note.id],
                 |row| row.get(0),
             )
             .optional()
             .map_err(|e| e.to_string())?;
-        let previous: Value = serde_json::from_str(
-            &previous.ok_or("This note no longer exists or is in Recently Deleted")?,
-        )
-        .map_err(|e| e.to_string())?;
-        let mut content = note.content.clone();
-        protect_revision_dates(&previous, &mut content)?;
+        let previous = previous.ok_or("This note no longer exists or is in Recently Deleted")?;
+        let sections: Value = previous
+            .as_deref()
+            .map(serde_json::from_str)
+            .transpose()
+            .map_err(|e| e.to_string())?
+            .unwrap_or(Value::Null);
+        let previous = json!({"attrs":{"revisionSections":sections}});
+        #[cfg(feature = "native-benchmark")]
+        let read_parse_ms = timing.elapsed().as_secs_f64() * 1000.0;
+        protect_revision_dates(&previous, &mut note.content)?;
+        #[cfg(feature = "native-benchmark")]
+        let clone_validate_ms = timing.elapsed().as_secs_f64() * 1000.0 - read_parse_ms;
+        let serialized = note.content.to_string();
+        #[cfg(feature = "native-benchmark")]
+        let serialize_ms =
+            timing.elapsed().as_secs_f64() * 1000.0 - read_parse_ms - clone_validate_ms;
         let changed = self.connection.execute(
             "UPDATE notes SET title=?2,text=?3,content=?4,updated_at=?5 WHERE id=?1 AND deleted_at IS NULL",
-            params![note.id, note.title, note.text, content.to_string(), note.updated_at]
+            params![note.id, note.title, note.text, serialized, note.updated_at]
         ).map_err(|e| e.to_string())?;
         if changed != 1 {
             return Err("This note no longer exists or is in Recently Deleted".into());
         }
+        #[cfg(feature = "native-benchmark")]
+        crate::benchmark::record(
+            "store_save",
+            json!({"readParseMs":read_parse_ms,"cloneValidateMs":clone_validate_ms,"serializeMs":serialize_ms,"totalMs":timing.elapsed().as_secs_f64()*1000.0,"contentBytes":serialized.len()}),
+        );
         Ok(())
     }
 

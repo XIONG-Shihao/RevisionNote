@@ -1,0 +1,152 @@
+[
+  {
+    "kind": "list_notes",
+    "label": "after",
+    "metrics": {
+      "rustMs": 27.151708
+    },
+    "pid": 28857,
+    "run": 1
+  },
+  {
+    "kind": "startup",
+    "label": "after",
+    "metrics": {
+      "frontend": {
+        "devicePixelRatio": 2,
+        "height": 840,
+        "webReadyMs": 394,
+        "width": 1275
+      },
+      "mainToReadyMs": 636.991084,
+      "processBirthToReadyMs": 662.227
+    },
+    "pid": 28857,
+    "run": 1
+  },
+  {
+    "kind": "store_save",
+    "label": "after",
+    "metrics": {
+      "cloneValidateMs": 0.203125,
+      "contentBytes": 6168594,
+      "readParseMs": 7.488084,
+      "serializeMs": 12.781666000000001,
+      "totalMs": 33.434625000000004
+    },
+    "pid": 28857,
+    "run": 1
+  },
+  {
+    "kind": "frontend_save",
+    "label": "after",
+    "metrics": {
+      "inputToPaintMs": 294,
+      "inputToSavedMs": 285,
+      "ipcRoundTripMs": 191,
+      "noteId": "large"
+    },
+    "pid": 28857,
+    "run": 1
+  },
+  {
+    "kind": "list_notes",
+    "label": "after",
+    "metrics": {
+      "rustMs": 26.94025
+    },
+    "pid": 28930,
+    "run": 2
+  },
+  {
+    "kind": "startup",
+    "label": "after",
+    "metrics": {
+      "frontend": {
+        "devicePixelRatio": 2,
+        "height": 840,
+        "webReadyMs": 385,
+        "width": 1275
+      },
+      "mainToReadyMs": 699.11775,
+      "processBirthToReadyMs": 729.917
+    },
+    "pid": 28930,
+    "run": 2
+  },
+  {
+    "kind": "store_save",
+    "label": "after",
+    "metrics": {
+      "cloneValidateMs": 0.22825000000000006,
+      "contentBytes": 6168594,
+      "readParseMs": 7.493209,
+      "serializeMs": 12.950790999999999,
+      "totalMs": 32.9355
+    },
+    "pid": 28930,
+    "run": 2
+  },
+  {
+    "kind": "frontend_save",
+    "label": "after",
+    "metrics": {
+      "inputToPaintMs": 379,
+      "inputToSavedMs": 293,
+      "ipcRoundTripMs": 194,
+      "noteId": "large"
+    },
+    "pid": 28930,
+    "run": 2
+  },
+  {
+    "kind": "list_notes",
+    "label": "after",
+    "metrics": {
+      "rustMs": 26.697417
+    },
+    "pid": 28997,
+    "run": 3
+  },
+  {
+    "kind": "startup",
+    "label": "after",
+    "metrics": {
+      "frontend": {
+        "devicePixelRatio": 2,
+        "height": 840,
+        "webReadyMs": 410,
+        "width": 1275
+      },
+      "mainToReadyMs": 657.5080829999999,
+      "processBirthToReadyMs": 682.845
+    },
+    "pid": 28997,
+    "run": 3
+  },
+  {
+    "kind": "store_save",
+    "label": "after",
+    "metrics": {
+      "cloneValidateMs": 0.18708400000000047,
+      "contentBytes": 6168594,
+      "readParseMs": 7.43375,
+      "serializeMs": 13.189790999999998,
+      "totalMs": 33.453334
+    },
+    "pid": 28997,
+    "run": 3
+  },
+  {
+    "kind": "frontend_save",
+    "label": "after",
+    "metrics": {
+      "inputToPaintMs": 374,
+      "inputToSavedMs": 289,
+      "ipcRoundTripMs": 196,
+      "noteId": "large"
+    },
+    "pid": 28997,
+    "run": 3
+  }
+]

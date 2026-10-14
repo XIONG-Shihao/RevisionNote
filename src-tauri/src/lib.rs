@@ -1,3 +1,5 @@
+#[cfg(feature = "native-benchmark")]
+mod benchmark;
 mod export;
 mod i18n;
 mod native;
@@ -36,8 +38,17 @@ fn quit_application(app: tauri::AppHandle) {
 }
 
 #[tauri::command]
-fn list_notes(database: State<Database>) -> Result<Vec<Note>, String> {
-    with_store(&database, Store::list)
+async fn list_notes(database: State<'_, Database>) -> Result<tauri::ipc::Response, String> {
+    #[cfg(feature = "native-benchmark")]
+    let start = std::time::Instant::now();
+    let result = with_store(&database, Store::list)?;
+    let bytes = serde_json::to_vec(&result).map_err(|error| error.to_string())?;
+    #[cfg(feature = "native-benchmark")]
+    benchmark::record(
+        "list_notes",
+        serde_json::json!({"rustMs":start.elapsed().as_secs_f64()*1000.0}),
+    );
+    Ok(tauri::ipc::Response::new(bytes))
 }
 
 #[tauri::command]
@@ -46,8 +57,16 @@ fn create_note(database: State<Database>) -> Result<Note, String> {
 }
 
 #[tauri::command]
-fn update_note(database: State<Database>, note: Note) -> Result<(), String> {
-    with_store(&database, |store| store.update(&note))
+async fn update_note_raw(
+    database: State<'_, Database>,
+    request: tauri::ipc::Request<'_>,
+) -> Result<(), String> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("Invalid note document".into());
+    };
+    let note: Note =
+        serde_json::from_slice(bytes).map_err(|_| "Invalid note document".to_string())?;
+    with_store(&database, |store| store.update_owned(note))
 }
 
 #[tauri::command]
@@ -213,9 +232,14 @@ async fn native_audio(
 }
 
 #[tauri::command]
-async fn read_attachment(database: State<'_, Database>, id: String) -> Result<Vec<u8>, String> {
+async fn read_attachment(
+    database: State<'_, Database>,
+    id: String,
+) -> Result<tauri::ipc::Response, String> {
     with_store(&database, |store| {
-        store.attachment(&id).map(|(_, data)| data)
+        store
+            .attachment(&id)
+            .map(|(_, data)| tauri::ipc::Response::new(data))
     })
 }
 
@@ -303,22 +327,30 @@ async fn install_note_context_menu(app: tauri::AppHandle) -> Result<(), String> 
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(feature = "native-benchmark")]
+    let benchmark_start = std::time::Instant::now();
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
-        .setup(|app| {
+        .setup(move |app| {
             let directory = app.path().app_data_dir()?;
             std::fs::create_dir_all(&directory)?;
+            #[cfg(feature = "native-benchmark")]
+            benchmark::setup(&directory, benchmark_start).map_err(std::io::Error::other)?;
             let store =
                 Store::open(&directory.join("notes.sqlite")).map_err(std::io::Error::other)?;
             app.manage(Database(Mutex::new(store)));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            #[cfg(feature = "native-benchmark")]
+            benchmark::benchmark_ready,
+            #[cfg(feature = "native-benchmark")]
+            benchmark::benchmark_measure,
             set_language,
             list_notes,
             create_note,
-            update_note,
+            update_note_raw,
             set_note_deleted,
             add_attachment,
             pick_attachments,

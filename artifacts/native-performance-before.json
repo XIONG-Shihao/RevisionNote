@@ -1,0 +1,227 @@
+[
+  {
+    "kind": "list_notes",
+    "label": "before",
+    "metrics": {
+      "rustMs": 18.922250000000002
+    },
+    "pid": 27652,
+    "run": 0
+  },
+  {
+    "kind": "startup",
+    "label": "before",
+    "metrics": {
+      "frontend": {
+        "devicePixelRatio": 2,
+        "height": 840,
+        "webReadyMs": 459,
+        "width": 1275
+      },
+      "mainToReadyMs": 756.2485,
+      "processBirthToReadyMs": 2547.368
+    },
+    "pid": 27652,
+    "run": 0
+  },
+  {
+    "kind": "store_save",
+    "label": "before",
+    "metrics": {
+      "cloneValidateMs": 9.128749999999997,
+      "contentBytes": 6168594,
+      "readParseMs": 18.556834000000002,
+      "serializeMs": 13.021749999999997,
+      "totalMs": 54.847
+    },
+    "pid": 27652,
+    "run": 0
+  },
+  {
+    "kind": "frontend_save",
+    "label": "before",
+    "metrics": {
+      "inputToPaintMs": 509,
+      "inputToSavedMs": 389,
+      "ipcRoundTripMs": 292,
+      "noteId": "large"
+    },
+    "pid": 27652,
+    "run": 0
+  },
+  {
+    "kind": "store_save",
+    "label": "before",
+    "metrics": {
+      "cloneValidateMs": 16.415166,
+      "contentBytes": 9092325,
+      "readParseMs": 18.494334000000002,
+      "serializeMs": 21.017874999999997,
+      "totalMs": 74.605959
+    },
+    "pid": 27652,
+    "run": 0
+  },
+  {
+    "kind": "frontend_save",
+    "label": "before",
+    "metrics": {
+      "inputToPaintMs": null,
+      "inputToSavedMs": null,
+      "ipcRoundTripMs": 214,
+      "noteId": "large"
+    },
+    "pid": 27652,
+    "run": 0
+  },
+  {
+    "kind": "list_notes",
+    "label": "before",
+    "metrics": {
+      "rustMs": 18.964084
+    },
+    "pid": 27848,
+    "run": 1
+  },
+  {
+    "kind": "startup",
+    "label": "before",
+    "metrics": {
+      "frontend": {
+        "devicePixelRatio": 2,
+        "height": 840,
+        "webReadyMs": 472,
+        "width": 1275
+      },
+      "mainToReadyMs": 696.617042,
+      "processBirthToReadyMs": 719.02
+    },
+    "pid": 27848,
+    "run": 1
+  },
+  {
+    "kind": "store_save",
+    "label": "before",
+    "metrics": {
+      "cloneValidateMs": 9.489915999999997,
+      "contentBytes": 6168594,
+      "readParseMs": 18.484459,
+      "serializeMs": 12.519334000000004,
+      "totalMs": 54.22725
+    },
+    "pid": 27848,
+    "run": 1
+  },
+  {
+    "kind": "frontend_save",
+    "label": "before",
+    "metrics": {
+      "inputToPaintMs": 404,
+      "inputToSavedMs": 379,
+      "ipcRoundTripMs": 286,
+      "noteId": "large"
+    },
+    "pid": 27848,
+    "run": 1
+  },
+  {
+    "kind": "list_notes",
+    "label": "before",
+    "metrics": {
+      "rustMs": 18.291041
+    },
+    "pid": 27895,
+    "run": 2
+  },
+  {
+    "kind": "startup",
+    "label": "before",
+    "metrics": {
+      "frontend": {
+        "devicePixelRatio": 2,
+        "height": 840,
+        "webReadyMs": 385,
+        "width": 1275
+      },
+      "mainToReadyMs": 642.605708,
+      "processBirthToReadyMs": 666.1610000000001
+    },
+    "pid": 27895,
+    "run": 2
+  },
+  {
+    "kind": "store_save",
+    "label": "before",
+    "metrics": {
+      "cloneValidateMs": 8.925625,
+      "contentBytes": 6168594,
+      "readParseMs": 18.171375,
+      "serializeMs": 12.328584,
+      "totalMs": 52.60274999999999
+    },
+    "pid": 27895,
+    "run": 2
+  },
+  {
+    "kind": "frontend_save",
+    "label": "before",
+    "metrics": {
+      "inputToPaintMs": 405,
+      "inputToSavedMs": 373,
+      "ipcRoundTripMs": 278,
+      "noteId": "large"
+    },
+    "pid": 27895,
+    "run": 2
+  },
+  {
+    "kind": "list_notes",
+    "label": "before",
+    "metrics": {
+      "rustMs": 18.888416000000003
+    },
+    "pid": 27932,
+    "run": 3
+  },
+  {
+    "kind": "startup",
+    "label": "before",
+    "metrics": {
+      "frontend": {
+        "devicePixelRatio": 2,
+        "height": 840,
+        "webReadyMs": 434,
+        "width": 1275
+      },
+      "mainToReadyMs": 650.860584,
+      "processBirthToReadyMs": 669.1049999999999
+    },
+    "pid": 27932,
+    "run": 3
+  },
+  {
+    "kind": "store_save",
+    "label": "before",
+    "metrics": {
+      "cloneValidateMs": 8.520416999999998,
+      "contentBytes": 6168594,
+      "readParseMs": 17.812958000000002,
+      "serializeMs": 12.383416999999998,
+      "totalMs": 52.253458
+    },
+    "pid": 27932,
+    "run": 3
+  },
+  {
+    "kind": "frontend_save",
+    "label": "before",
+    "metrics": {
+      "inputToPaintMs": 406,
+      "inputToSavedMs": 375,
+      "ipcRoundTripMs": 279,
+      "noteId": "large"
+    },
+    "pid": 27932,
+    "run": 3
+  }
+]

@@ -4,16 +4,20 @@
   "description": "A local-first notes app built with Tauri 2 and Rust",
   "private": true,
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/tauri.mjs dev",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview",
     "tauri": "node scripts/tauri.mjs",
     "test": "playwright test",
     "check:i18n": "node scripts/check-i18n.mjs",
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
     "build:app": "node scripts/tauri.mjs build",
     "clean:cache": "node scripts/clean-cache.mjs",
-    "build:candidate": "node scripts/build-candidate.mjs"
+    "build:candidate": "node scripts/build-candidate.mjs",
+    "build:native-benchmark": "VITE_NATIVE_BENCHMARK=true npm run build",
+    "benchmark:native:build": "node scripts/tauri.mjs build --features native-benchmark --config src-tauri/tauri.benchmark.conf.json",
+    "test:serve": "VITE_BROWSER_TEST=true vite --host 127.0.0.1",
+    "build:test-fixture": "VITE_BROWSER_TEST=true npm run build",
+    "check:desktop-only": "npm run build && node scripts/check-desktop-only.mjs"
   },
   "keywords": [],
   "author": "",

@@ -48,10 +48,12 @@ async function stored(page: Page): Promise<Drawing> {
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
       const request = open.result.transaction('notes').objectStore('notes').getAll();
+      request.onerror = () => { open.result.close(); reject(request.error); };
       request.onsuccess = () => {
         const note = request.result.find(note => note.title === 'Sketchbook' && !note.deletedAt);
-        resolve(note.content.attrs.pageInk);
         open.result.close();
+        if (!note) { reject(new Error('Sketchbook was renamed unexpectedly')); return; }
+        resolve(note.content.attrs.pageInk);
       };
     };
   }));
@@ -105,6 +107,8 @@ test('ink stays inline beside editable text and switching notes commits a curren
   const body = page.getByRole('textbox', { name: 'Note body', exact: true });
   await page.getByRole('button', { name: 'Write in note', exact: true }).click();
   await body.locator('p').first().fill('Typed beside my sketch');
+  await expect(body.locator('h1')).toHaveText('Sketchbook');
+  await expect(body.locator('p').first()).toHaveText('Typed beside my sketch');
   await expect(page.getByRole('region', { name: 'Markup palette' })).toBeVisible();
   expect((await stored(page)).strokes).toEqual(document.strokes);
   await page.getByRole('button', { name: 'Open note: New Note', exact: true }).click();

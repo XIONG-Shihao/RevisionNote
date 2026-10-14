@@ -8,6 +8,7 @@ export const desktop = isTauri();
 let browserDatabase: Promise<IDBDatabase> | undefined;
 
 function database() {
+  if (import.meta.env.VITE_BROWSER_TEST !== 'true') return Promise.reject(new Error(t('Open Revision Notes.app to use your notes.')));
   browserDatabase ??= new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open('revision-notes', 1);
     request.onupgradeneeded = () => {
@@ -33,7 +34,9 @@ async function transaction<T>(store: string, mode: IDBTransactionMode, operation
 
 export const storage = {
   async list(): Promise<Note[]> {
-    return desktop ? invoke('list_notes') : transaction('notes', 'readonly', store => store.getAll());
+    if (!desktop) return transaction('notes', 'readonly', store => store.getAll());
+    const bytes = await invoke<ArrayBuffer>('list_notes');
+    return JSON.parse(new TextDecoder().decode(bytes));
   },
   async create(): Promise<Note> {
     if (desktop) return invoke('create_note');
@@ -43,7 +46,7 @@ export const storage = {
     return note;
   },
   async save(note: Note): Promise<void> {
-    if (desktop) return invoke('update_note', { note });
+    if (desktop) return invoke('update_note_raw', new TextEncoder().encode(JSON.stringify(note)));
     const db = await database();
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction('notes', 'readwrite');
@@ -80,7 +83,7 @@ export const storage = {
   },
   async attachmentBlob(attachment: Attachment): Promise<Blob> {
     if (desktop) {
-      const bytes = await invoke<number[]>('read_attachment', { id: attachment.id });
+      const bytes = await invoke<ArrayBuffer>('read_attachment', { id: attachment.id });
       return new Blob([new Uint8Array(bytes)], { type: attachment.mime });
     }
     const stored = await transaction<{ data: ArrayBuffer; file?: Blob } | undefined>('attachments', 'readonly', store => store.get(attachment.id));

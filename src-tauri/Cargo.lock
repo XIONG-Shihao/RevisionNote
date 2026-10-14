@@ -2846,6 +2846,7 @@ dependencies = [
 name = "revision-notes"
 version = "0.1.0"
 dependencies = [
+ "libc",
  "mime_guess",
  "rusqlite",
  "serde",

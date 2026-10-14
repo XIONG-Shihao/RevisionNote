@@ -104,12 +104,12 @@ Regression checks cover lazy loading, real media playback, offscreen vector reco
 Build the chosen source revision and serve its production `dist/web` directory. Run builds and benchmarks sequentially. For example:
 
 ```sh
-npm run build
-npm run preview -- --host 127.0.0.1 --port 1431 --strictPort
+npm run build:test-fixture
+npx vite preview --host 127.0.0.1 --port 1431 --strictPort
 PERF_RUNS=5 PERF_SOURCE_REF=working-tree node scripts/benchmark-large-note.mjs http://127.0.0.1:1431 after
 ```
 
-The benchmark generates its own note, images and audio in new browser contexts and closes each context afterward. It checks real image decode, five-second audio playback, 4,001 saved strokes, and unchanged first completion dates.
+The benchmark generates its own note, images and audio in new browser contexts and closes each context afterward. It checks real image decode, five-second audio playback, 4,001 saved strokes, and unchanged first completion dates. Current sources require the explicit test-fixture build above; normal builds only run in the native app. Stop the temporary test server after benchmarking.
 
 - [Pre-indexing samples](large-note-before.json)
 - [Previous indexing samples](large-note-indexed.json)

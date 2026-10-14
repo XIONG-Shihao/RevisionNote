@@ -12,13 +12,14 @@ async function nativeHarness(page: Page) {
       transformCallback(callback: (event: unknown) => void) { const id = ++serial; callbacks.set(id, callback); return id; },
       unregisterCallback(id: number) { callbacks.delete(id); },
       async invoke(command: string, args: any) {
-        if (command === 'list_notes') return structuredClone(state.notes);
-        if (command === 'update_note') {
+        if (command === 'list_notes') return new TextEncoder().encode(JSON.stringify(state.notes)).buffer;
+        if (command === 'update_note_raw') {
+          args = { note: JSON.parse(new TextDecoder().decode(args)) };
           if (state.failSave) { state.failSave = false; throw new Error('Disk unavailable'); }
           state.notes = state.notes.map((note: any) => note.id === args.note.id ? structuredClone(args.note) : note); return;
         }
         if (command === 'add_attachment') { const attachment = { id: crypto.randomUUID(), ...args, size: args.data.length }; state.files.push(attachment); return attachment; }
-        if (command === 'read_attachment') return state.files.find((file: any) => file.id === args.id).data;
+        if (command === 'read_attachment') return new Uint8Array(state.files.find((file: any) => file.id === args.id).data).buffer;
         if (command === 'native_audio') { state.actions.push(args.action); return args.action === 'stop' ? { data: Array.from(new TextEncoder().encode('native AAC bytes')) } : { status: args.action === 'start' ? 'recording' : 'cancelled' }; }
         if (command === 'plugin:event|listen') { handlers.set(args.event, args.handler); return ++serial; }
         if (command === 'quit_application' || command === 'plugin:window|destroy') { state.quit = true; return; }
