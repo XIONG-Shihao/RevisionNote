@@ -1,3 +1,4 @@
+import { fillCompletion } from './helpers/completion';
 import { test, expect, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import type { Note } from '../src/types';
@@ -30,7 +31,7 @@ async function noEnglishUI(page: Page, userText: string[] = []) {
     for (const element of document.querySelectorAll('[aria-label],[title],[placeholder],[data-placeholder]')) {
       for (const attribute of ['aria-label','title','placeholder','data-placeholder']) { const value = element.getAttribute(attribute); if (value) texts.push(value); }
     }
-    const allowed = ['EN','English','RGB','PNG','Tab','Shift','Delete','Backspace','Ctrl','Aa','Helvetica','Arial','Georgia','Times New Roman','Courier New','Verdana','KB','MB',...userText];
+    const allowed = ['EN','English','YYYY-MM-DD','RGB','PNG','Tab','Shift','Delete','Backspace','Ctrl','Aa','Helvetica','Arial','Georgia','Times New Roman','Courier New','Verdana','KB','MB',...userText];
     return texts.filter(text => {
       for (const value of allowed) text = text.split(value).join('');
       text = text.replace(/#[\da-f]{6}/gi,'');
@@ -136,7 +137,7 @@ test('Chinese revision sections accept full-width intervals and preserve dates o
   await page.getByRole('button', { name: /^创建分节/ }).click();
   await page.getByRole('textbox', { name: '分节名称', exact: true }).fill('第一章');
   await page.getByRole('textbox', { name: '分节说明', exact: true }).fill('以首次完成时间为复习起点。');
-  await page.getByLabel('首次完成时间', { exact: true }).fill(localInput(Date.now() - DAY * 4));
+  await fillCompletion(page, localInput(Date.now() - DAY * 4), true);
   await page.getByRole('textbox', { name: '提醒间隔', exact: true }).fill('０，７');
   await page.getByRole('button', { name: '创建分节', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('请输入 1 至 3650'); await noEnglishUI(page);
@@ -153,7 +154,7 @@ test('Chinese revision sections accept full-width intervals and preserve dates o
   await page.getByRole('button', { name: /^复习提醒/ }).click(); await noEnglishUI(page);
   await expect(page.getByText('3 天复习', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: '标记为已复习', exact: true }).click();
-  await expect(page.getByText('暂无到期复习', { exact: true })).toBeVisible();
+  await expect(page.getByText('暂无逾期复习', { exact: true })).toBeVisible();
 });
 
 test('attachments and independent editor node views change language without changing user filenames', async ({ page }) => {

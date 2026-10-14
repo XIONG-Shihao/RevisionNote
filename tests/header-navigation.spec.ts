@@ -138,7 +138,7 @@ test('toolbar stays centered on the visible paper through sidebar resizing and r
 });
 
 test('transparent word count updates while typing and remains at the bottom right when scrolling',async({page})=>{
-  await page.getByRole('button',{name:'New note',exact:true}).click();await body(page).fill('one two three');
+  await page.getByRole('button',{name:'New note',exact:true}).click();await expect(body(page)).toHaveAttribute('contenteditable','true');await body(page).fill('one two three');
   const count=page.locator('.note-word-count');await expect(count).toHaveText('3 words');
   await body(page).press('End');await body(page).press('Enter');await page.keyboard.insertText(Array(80).fill('line').join('\n'));
   await expect(count).toHaveText('83 words');

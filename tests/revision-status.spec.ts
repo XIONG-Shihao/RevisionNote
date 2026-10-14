@@ -130,3 +130,67 @@ test('noncontiguous section content forms separate boxes around its own blocks a
   await page.getByRole('button',{name:'复习分节',exact:true}).click();await page.getByRole('button',{name:'今日章节',exact:true}).click();
   await page.getByRole('button',{name:'本节复习完成',exact:true}).click();await expect(outline(page,'today')).toHaveCount(0);
 });
+
+test('bell contains only current-note sections without text previews; global reminders contain only overdue and all scheduled', async ({ page }, testInfo) => {
+  await seed(page);
+  await page.getByRole('button', { name: '复习分节', exact: true }).click();
+  const panel = page.getByRole('complementary', { name: '复习面板' });
+  await expect(panel.getByRole('heading', { name: '复习分节', exact: true })).toBeVisible();
+  await expect(panel.getByText('此笔记', { exact: true })).toHaveCount(0);
+  await expect(panel.locator('.reminder-filter, .revision-tabs, .reminder-card')).toHaveCount(0);
+  await expect(panel.locator('.revision-card')).toHaveCount(4);
+  await page.getByRole('button', { name: '今日章节', exact: true }).click();
+  await expect(body(page)).toContainText('提醒时间是今晚 23:30');
+  await expect(panel).not.toContainText('提醒时间是今晚 23:30');
+  await expect(panel.locator('.section-excerpt')).toHaveCount(0);
+  await page.getByRole('button', { name: '编辑分节：今日章节', exact: true }).click();
+  await page.getByRole('textbox', { name: '分节说明', exact: true }).fill('这段是手动填写的说明。');
+  await page.getByRole('button', { name: '保存分节', exact: true }).click();
+  await expect(panel).toContainText('这段是手动填写的说明。');
+  await page.locator('.reminders-collection').click();
+  await expect(panel.getByRole('heading', { name: '复习提醒', exact: true })).toBeVisible();
+  await expect(panel.locator('.reminder-filter button')).toHaveText(['已逾期', '全部计划']);
+  await expect(panel.locator('.section-create, .section-count, .section-jump, .revision-tabs')).toHaveCount(0);
+  await expect(panel.locator('.reminder-card')).toHaveCount(4);
+  await expect(panel.locator('.reminder-card').filter({ hasText: '今日待复习' })).toHaveCount(0);
+  await page.getByRole('button', { name: '全部计划', exact: true }).click();
+  await expect(panel.locator('.reminder-card')).toHaveCount(14);
+  await expect(panel.locator('.reminder-card').filter({ hasText: '今日待复习' })).toHaveCount(3);
+  await page.getByRole('button', { name: '已逾期', exact: true }).click();
+  await panel.locator('.reminder-open').filter({ hasText: '内容已移除的分节' }).first().click();
+  await expect(body(page)).toContainText('没有关联文字');
+  await expect(panel.locator('.reminder-filter button')).toHaveText(['已逾期', '全部计划']);
+  await expect(panel.locator('.section-jump')).toHaveCount(0);
+  await page.getByRole('button', { name: '复习分节', exact: true }).click();
+  await expect(panel.locator('.revision-card')).toHaveCount(1);
+  await expect(panel.getByText('内容已移除', { exact: true })).toBeVisible();
+  await mkdir('artifacts', { recursive: true });
+  await page.screenshot({ animations: 'disabled', path: `artifacts/split-revisions-${testInfo.project.name}.png` });
+});
+
+test('section names share today/overdue outline colors with red priority, including global cards and completed sections', async ({ page }) => {
+  await seed(page);
+  await page.getByRole('button', { name: '复习分节', exact: true }).click();
+  const yellow = page.getByRole('button', { name: '今日章节', exact: true });
+  const red = page.getByRole('button', { name: '逾期章节', exact: true });
+  const future = page.getByRole('button', { name: '明日章节', exact: true });
+  for (const dark of [false, true]) {
+    if (dark) await page.getByRole('button', { name: '切换为暗色模式' }).click();
+    await expect(yellow).toHaveClass(/revision-today/);
+    await expect(red).toHaveClass(/revision-overdue/);
+    await expect(future).not.toHaveClass(/revision-(today|overdue)/);
+    expect(await yellow.evaluate(e => getComputedStyle(e).color)).toBe(await outline(page, 'today').evaluate(e => getComputedStyle(e).borderTopColor));
+    expect(await red.evaluate(e => getComputedStyle(e).color)).toBe(await outline(page, 'overdue').evaluate(e => getComputedStyle(e).borderTopColor));
+  }
+  await red.click(); await page.getByRole('button', { name: '本节复习完成', exact: true }).click();
+  await expect(red).not.toHaveClass(/revision-overdue/);
+  await yellow.click(); await page.getByRole('button', { name: '本节复习完成', exact: true }).click();
+  await expect(yellow).not.toHaveClass(/revision-today/);
+  await page.locator('.reminders-collection').click();
+  await page.getByRole('button', { name: '全部计划', exact: true }).click();
+  const mainFuture = page.locator('.reminder-open').filter({ hasText: '复习状态练习' }).filter({ hasText: '逾期章节' });
+  await expect(mainFuture.locator('strong')).not.toHaveClass(/revision-overdue/);
+  const removed = page.locator('.reminder-open').filter({ hasText: '内容已移除的分节' }).first();
+  await expect(removed.locator('strong')).toHaveClass(/revision-overdue/);
+  await expect(page.locator('.reminder-open').filter({ hasText: '仅今日到期' }).first().locator('strong')).toHaveClass(/revision-today/);
+});

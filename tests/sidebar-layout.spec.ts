@@ -9,8 +9,15 @@ test('four utility buttons align with the reminder row and language has icon-siz
     await page.setViewportSize({ width, height:840 });
     for (let language = 0; language < 2; language++) {
       const buttons=page.locator('.sidebar-utility-row > button');
-      const first=(await buttons.first().boundingBox())!, last=(await buttons.last().boundingBox())!, reminder=(await page.locator('.reminders-collection').boundingBox())!;
-      expect(first.x).toBeCloseTo(reminder.x,1); expect(last.x+last.width).toBeCloseTo(reminder.x+reminder.width,1);
+      // Read all bounds in one frame: the resize listener may update the sidebar
+      // between separate boundingBox calls immediately after viewport resizing.
+      await expect.poll(() => page.locator('.sidebar-footer').evaluate(element => {
+        const buttons = element.querySelectorAll('.sidebar-utility-row > button');
+        const first = buttons[0].getBoundingClientRect(), last = buttons[3].getBoundingClientRect();
+        const reminder = element.querySelector('.reminders-collection')!.getBoundingClientRect();
+        return Math.max(Math.abs(first.left - reminder.left), Math.abs(last.right - reminder.right));
+      })).toBeLessThan(.05);
+      const first=(await buttons.first().boundingBox())!;
       expect(await buttons.first().evaluate(e=>parseFloat(getComputedStyle(e).fontSize))).toBe(18);
       expect(await buttons.nth(1).locator('svg').evaluate(e=>e.getBoundingClientRect().height)).toBe(19);
       for (let i=1;i<4;i++) expect((await buttons.nth(i).boundingBox())!.y).toBe(first.y);

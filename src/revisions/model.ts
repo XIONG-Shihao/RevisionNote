@@ -12,6 +12,7 @@ export interface RevisionSection {
   reviewed: Record<string, number>;
 }
 export const DAY = 86_400_000;
+export const DEFAULT_INTERVALS = [1, 3, 7, 15, 30];
 export const sectionTypes = ['paragraph', 'heading', 'codeBlock', 'attachment', 'drawing'];
 export const sectionsOf = (content: JSONContent): RevisionSection[] => content.attrs?.revisionSections ?? [];
 export const dueAt = (section: RevisionSection, days: number) => section.finishedAt + days * DAY;
@@ -53,15 +54,21 @@ export function reminders(notes: Note[]) {
 }
 export function parseIntervals(value: string): number[] | null {
   value = value.normalize('NFKC').replace(/，/g, ',');
-  if (!/^\s*\d+(\s*,\s*\d+)*\s*$/.test(value)) return null;
-  const values = [...new Set(value.split(',').map(Number))].sort((a, b) => a - b);
+  if (!/^\s*\d+(?:(?:\s*,\s*|\s+)\d+)*\s*$/.test(value)) return null;
+  const values = [...new Set(value.trim().split(/[,\s]+/).map(Number))].sort((a, b) => a - b);
   return values.every(days => Number.isInteger(days) && days >= 1 && days <= 3650) ? values : null;
 }
 export const localInput = (timestamp: number) => {
   const date = new Date(timestamp);
   return new Date(timestamp - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 };
-export const displayDate = (timestamp: number) => new Date(timestamp).toLocaleString(getLocale(), { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+export const displayDate = (timestamp: number) => {
+  const date = new Date(timestamp);
+  const day = localInput(timestamp).slice(0, 10);
+  const time = `${date.getHours() % 12 || 12}:${String(date.getMinutes()).padStart(2, '0')}`;
+  const period = t(date.getHours() < 12 ? 'AM' : 'PM');
+  return getLocale() === 'zh-CN' ? `${day} ${period} ${time}` : `${day} ${time} ${period}`;
+};
 
 // A saved completion date belongs to the section, never to the note's last edit.
 export function preserveCompletionDates(previous: JSONContent, next: JSONContent): JSONContent {

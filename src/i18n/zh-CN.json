@@ -387,5 +387,14 @@
   "App zoom": "应用缩放",
   "Reset app zoom (⌘0 / Ctrl+0)": "重置应用缩放（⌘0 / Ctrl+0）",
   "Resize notes sidebar": "调整笔记侧栏宽度",
-  "Drag to resize sidebar; double-click to reset": "拖动调整侧栏宽度；双击恢复默认"
+  "Drag to resize sidebar; double-click to reset": "拖动调整侧栏宽度；双击恢复默认",
+  "AM": "上午",
+  "PM": "下午",
+  "Completion period": "完成时间：上午/下午",
+  "Completion hour": "完成时间：小时",
+  "Completion minute": "完成时间：分钟",
+  "Enter days from 1 to 3650, separated by commas or spaces.": "请输入 1 至 3650 的天数，用英文逗号、中文逗号或空格分隔。",
+  "Separate days with commas or spaces. Reviews are measured from first completion.": "用英文逗号、中文逗号或空格分隔天数。复习日期从首次完成时间起算。",
+  "No overdue reviews": "暂无逾期复习",
+  "Today’s and upcoming reviews are in All scheduled.": "今日到期和未来的复习可在“全部计划”查看。"
 }

@@ -4,11 +4,10 @@
 .revision-heading { display:flex; align-items:center; justify-content:space-between; padding:16px 17px 8px; }
 .revision-heading > div { display:flex; align-items:center; gap:8px; color:#8d7133; }
 .revision-heading h2 { font-size:calc(15px * var(--app-font-scale, 1)); font-weight:600; margin:0; color:#403b30; }
-.revision-tabs, .reminder-filter { display:flex; padding:3px; background:#ece7db; border-radius:8px; gap:3px; }
-.revision-tabs { margin:4px 17px 0; }
-.revision-tabs button, .reminder-filter button { flex:1; font-size:calc(11px * var(--app-font-scale, 1)); padding:7px; border-radius:6px; }
-.revision-tabs button[aria-pressed=true], .reminder-filter button[aria-pressed=true] { background:#fffdf8; box-shadow:0 1px 4px #40301912; }
-.revision-tabs span, .revision-due-count { background:#bc8c30; border-radius:8px; color:#fff; padding:1px 5px; font-size:calc(9px * var(--app-font-scale, 1)); margin-left:5px; }
+.reminder-filter { display:flex; padding:3px; background:#ece7db; border-radius:8px; gap:3px; }
+.reminder-filter button { flex:1; font-size:calc(11px * var(--app-font-scale, 1)); padding:7px; border-radius:6px; }
+.reminder-filter button[aria-pressed=true] { background:#fffdf8; box-shadow:0 1px 4px #40301912; }
+.revision-due-count { background:#bc8c30; border-radius:8px; color:#fff; padding:1px 5px; font-size:calc(9px * var(--app-font-scale, 1)); margin-left:5px; }
 .revision-scroll { overflow:auto; padding:18px 17px 30px; }
 .revision-intro h3 { font-size:calc(16px * var(--app-font-scale, 1)); letter-spacing:-.35px; margin:0 0 8px; font-weight:600; }
 .revision-intro p, .revision-hint { font-size:calc(11px * var(--app-font-scale, 1)); line-height:1.65; color:#9a907c; }
@@ -26,7 +25,6 @@
 .section-completed { color:#a29782; font-size:calc(9px * var(--app-font-scale, 1)); margin:7px 0 0 20px; line-height:1.6; }
 .content-removed { display:inline-block; color:#a56744; background:#f8eadf; border-radius:4px; font-size:calc(9px * var(--app-font-scale, 1)); padding:3px 6px; margin:9px 0 0; }
 .section-description { font-size:calc(11px * var(--app-font-scale, 1)); color:#776e5c; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; margin:15px 0 8px; }
-.section-excerpt { color:#a79c86; font-size:calc(10px * var(--app-font-scale, 1)); line-height:1.6; margin:12px 0; }
 .section-schedule { border-top:1px solid #eee7d8; margin-top:12px; padding-top:6px; }
 .review-row { display:flex; align-items:center; gap:8px; padding:8px 0; }
 .review-row input { accent-color:#b88c35; width:14px; height:14px; }
@@ -44,7 +42,7 @@
 .section-form h3 { font-size:calc(13px * var(--app-font-scale, 1)); margin:0 0 16px; }
 .section-form label { display:flex; flex-direction:column; gap:6px; font-size:calc(10px * var(--app-font-scale, 1)); color:#8b7b5a; margin:12px 0; }
 .section-form label > span { display:contents; color:#ac9e82; }
-.section-form input, .section-form textarea { width:100%; padding:8px; font-size:calc(12px * var(--app-font-scale, 1)); border:1px solid #e0d6c1; border-radius:5px; background:#fffefb; color:#514b3f; resize:vertical; outline-color:#c3a153; }
+.section-form input, .section-form textarea, .section-form select { width:100%; padding:8px; font-size:calc(12px * var(--app-font-scale, 1)); border:1px solid #e0d6c1; border-radius:5px; background:#fffefb; color:#514b3f; resize:vertical; outline-color:#c3a153; }
 .section-form small, .fixed-completion small { font-size:calc(9px * var(--app-font-scale, 1)); line-height:1.7; color:#a2967d; }
 .fixed-completion { display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:calc(10px * var(--app-font-scale, 1)); color:#8b7b5a; }
 .fixed-completion small { display:block; width:100%; }
@@ -63,3 +61,9 @@
 .reminders-collection { color:#9c7d3b; }
 @media(max-width:1050px) { .revision-panel { width:300px; } .editor-with-revisions:has(.revision-panel) .note-page-content { padding-left:25px; padding-right:25px; } }
 @media(max-width:820px) { .revision-panel { width:280px; } .editor-with-revisions:has(.revision-panel) > .note-surface { min-width:240px; } .editor-with-revisions { overflow-x:auto; } }
+
+.completion-input { margin:12px 0; }
+.completion-input label { margin:0 0 6px; }
+.completion-time { display:flex; gap:6px; align-items:center; margin:6px 0; }
+.completion-time select { flex:1; min-width:0; width:auto; }
+.completion-time span { color:#8b7b5a; }

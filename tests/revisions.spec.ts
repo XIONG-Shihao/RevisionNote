@@ -1,3 +1,4 @@
+import { fillCompletion } from './helpers/completion';
 import { test, expect, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import type { Note } from '../src/types';
@@ -45,7 +46,7 @@ async function create(page: Page, name: string, completed: number, days = '3, 7'
   await page.getByRole('button', { name: /Create section/ }).first().click();
   await page.getByRole('textbox', { name: 'Section name', exact: true }).fill(name);
   await page.getByRole('textbox', { name: 'Section description' }).fill('Return to the ideas, then test what you remember.');
-  await page.getByLabel('First completed', { exact: true }).fill(localInput(completed));
+  await fillCompletion(page, localInput(completed));
   await page.getByRole('textbox', { name: 'Reminder intervals' }).fill(days);
   await page.getByRole('button', { name: 'Create section', exact: true }).click();
   await expect(page.getByRole('article', { name: `Section: ${name}` })).toBeVisible();
@@ -124,7 +125,7 @@ test('a due review completes independently; the next date stays anchored and rev
   await expect(page.locator('.reminder-card')).toHaveCount(1);
   await expect(page.locator('.reminder-card')).toContainText('3-day review · Overdue');
   await page.getByRole('button', { name: 'Mark reviewed', exact: true }).click();
-  await expect(page.getByText('No reviews due', { exact: true })).toBeVisible();
+  await expect(page.getByText('No overdue reviews', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'All scheduled', exact: true }).click();
   await expect(page.locator('.reminder-card')).toHaveCount(1);
   await expect(page.locator('.reminder-card')).toContainText('7-day review · Upcoming');
@@ -151,7 +152,7 @@ test('global reminders update other notes and pause in trash without losing sche
   await expect(page.locator('.revision-linked')).toHaveCount(1);
   await page.locator('.note-card.selected').click({ button: 'right' }); await page.getByRole('menuitem', { name: 'Delete note', exact: true }).click();
   await page.getByRole('button', { name: /Revision reminders/ }).click();
-  await expect(page.getByText('No reviews due', { exact: true })).toBeVisible();
+  await expect(page.getByText('No overdue reviews', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /^Recently Deleted/ }).click();
   await page.locator('.note-card.selected').click({ button: 'right' }); await page.getByRole('menuitem', { name: 'Restore note', exact: true }).click();
   await page.getByRole('button', { name: /Revision reminders/ }).click();
@@ -194,4 +195,53 @@ test('joining paragraphs preserves both sections and undo keeps their original c
   expect(sectionsOf(note.content)).toEqual(original);
   expect(note.content.content![1].attrs!.revisionIds).toContain(original[0].id);
   expect(note.content.content![2].attrs!.revisionIds).toContain(original[1].id);
+});
+
+test('new sections use the five default intervals and accept mixed comma, Chinese comma and space separators', async ({ page }) => {
+  await newNote(page); await select(page, 0);
+  await page.getByRole('button', { name: /^Create section/ }).click();
+  await expect(page.getByRole('textbox', { name: 'Reminder intervals' })).toHaveValue('1, 3, 7, 15, 30');
+  await page.getByRole('textbox', { name: 'Section name', exact: true }).fill('Default schedule');
+  await page.getByRole('button', { name: 'Create section', exact: true }).click();
+  await saved(page);
+  expect(sectionsOf((await stored(page)).content)[0].intervals).toEqual([1, 3, 7, 15, 30]);
+  await select(page, 1);
+  await create(page, 'Mixed separators', Date.now() - DAY, '３０，１ ３,７ １５，３');
+  expect(sectionsOf((await stored(page)).content)[1].intervals).toEqual([1, 3, 7, 15, 30]);
+  await page.getByRole('button', { name: 'Edit section: Mixed separators', exact: true }).click();
+  for (const invalid of ['1,,3', '1 3.5', '1 -3', '1 3651']) {
+    await page.getByRole('textbox', { name: 'Reminder intervals' }).fill(invalid);
+    await page.getByRole('button', { name: 'Save section', exact: true }).click();
+    await expect(page.getByRole('alert')).toContainText('Enter days from 1 to 3650');
+    expect(sectionsOf((await stored(page)).content)[1].intervals).toEqual([1, 3, 7, 15, 30]);
+  }
+});
+
+test('completion controls keep YYYY-MM-DD and localize AM/PM; invalid dates cannot create a section', async ({ page }) => {
+  await newNote(page); await select(page, 0);
+  await page.getByRole('button', { name: /^Create section/ }).click();
+  await page.getByRole('textbox', { name: 'Section name', exact: true }).fill('Dated section');
+  await expect(page.getByLabel('First completed', { exact: true })).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
+  await fillCompletion(page, '2026-02-31T12:45');
+  await page.getByRole('button', { name: 'Create section', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Choose a first completion date');
+  await expect(page.locator('.revision-card')).toHaveCount(0);
+  await fillCompletion(page, '2026-01-01T00:05');
+  await expect(page.getByLabel('Completion hour', { exact: true })).toHaveValue('12');
+  await expect(page.getByLabel('Completion period', { exact: true })).toHaveValue('AM');
+  await page.getByRole('button', { name: 'Language', exact: true }).click();
+  await expect(page.getByLabel('首次完成时间', { exact: true })).toHaveValue('2026-01-01');
+  await expect(page.getByLabel('完成时间：上午/下午', { exact: true })).toContainText('上午下午');
+  await expect(page.getByLabel('完成时间：上午/下午', { exact: true })).toHaveValue('AM');
+  await page.getByRole('button', { name: '创建分节', exact: true }).click(); await saved(page);
+  const before = await stored(page);
+  await expect(page.locator('.section-completed')).toHaveText('首次完成于 2026-01-01 上午 12:05');
+  await expect(page.locator('.review-row time').first()).toHaveText('2026-01-02 上午 12:05');
+  await page.getByRole('button', { name: '语言', exact: true }).click();
+  await expect(page.locator('.section-completed')).toHaveText('First completed 2026-01-01 12:05 AM');
+  expect(await stored(page)).toEqual(before);
+  await select(page, 1); await create(page, 'Noon section', new Date('2026-01-01T12:00').getTime());
+  await expect(page.getByRole('article', { name: 'Section: Noon section', exact: true }).locator('.section-completed')).toHaveText('First completed 2026-01-01 12:00 PM');
+  await page.getByRole('button', { name: 'Language', exact: true }).click();
+  await expect(page.getByRole('article', { name: '分节：Noon section', exact: true }).locator('.section-completed')).toHaveText('首次完成于 2026-01-01 下午 12:00');
 });
